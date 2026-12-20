@@ -107,6 +107,27 @@ switch (cmd)
             Console.WriteLine($"{a.Name,-14} {a.Email,-32} imap:{(creds.Get(CredentialStore.ImapKey(a.Id)) is null ? "no password" : "ok")}  {a.Imap?.Host}");
         break;
 
+    case "ms-smtp-try":
+    {
+        // ms-smtp-try <account> : with the account's Microsoft token, try logging in to sending servers under each name
+        // (sign-in name, mailbox address). Logs in only; sends nothing.
+        var a = FindAccount(rest.FirstOrDefault());
+        var token = await MicrosoftAuth.GetAccessTokenAsync(a.Imap!.UserName ?? a.Email, CancellationToken.None);
+        foreach (var host in new[] { "smtp.office365.com", "smtp-mail.outlook.com" })
+        foreach (var user in new[] { a.Imap.UserName ?? a.Email, a.Email }.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                using var smtp = new MailKit.Net.Smtp.SmtpClient();
+                await smtp.ConnectAsync(host, 587, MailKit.Security.SecureSocketOptions.StartTls);
+                await smtp.AuthenticateAsync(new MailKit.Security.SaslMechanismOAuth2(user, token));
+                Console.WriteLine($"OK    {host} as {user}");
+                await smtp.DisconnectAsync(true);
+            }
+            catch (Exception ex) { Console.WriteLine($"FAIL  {host} as {user}: {ex.Message.Split('\n')[0]}"); }
+        }
+        break;
+    }
     case "test":
     {
         var a = FindAccount(rest.FirstOrDefault());
