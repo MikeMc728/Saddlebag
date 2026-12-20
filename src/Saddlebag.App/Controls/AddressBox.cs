@@ -39,6 +39,23 @@ public sealed class AddressBox : Grid
         _box.PreviewKeyDown += OnKey;
         _box.LostKeyboardFocus += (_, e) => { if (e.NewFocus is not ListBoxItem) _popup.IsOpen = false; };
         _list.PreviewMouseLeftButtonUp += (_, _) => Accept();
+        // Clicking into an empty spot (or pressing Down) lists the people you write to most, before typing anything.
+        _box.PreviewMouseLeftButtonUp += (_, _) => { if (!_popup.IsOpen && CurrentToken().Token.Length == 0) ShowSuggestions(); };
+    }
+
+    /// <summary>Opens the list for what's typed at the cursor; with nothing typed, the people you deal with most.</summary>
+    public void ShowSuggestions()
+    {
+        _box.Focus();
+        var (_, token) = CurrentToken();
+        Fill(AppServices.Index.SuggestAddresses(token, token.Length == 0 ? 15 : 12));
+    }
+
+    private void Fill(List<AddressSuggestion> items)
+    {
+        _list.ItemsSource = items;
+        _popup.IsOpen = items.Count > 0;
+        if (items.Count > 0) _list.SelectedIndex = 0;
     }
 
     public event EventHandler? TextChanged;
@@ -68,15 +85,16 @@ public sealed class AddressBox : Grid
             _popup.IsOpen = false;
             return;
         }
-        var items = AppServices.Index.SuggestAddresses(token);
-        _list.ItemsSource = items;
-        _popup.IsOpen = items.Count > 0;
-        if (items.Count > 0) _list.SelectedIndex = 0;
+        Fill(AppServices.Index.SuggestAddresses(token));
     }
 
     private void OnKey(object sender, KeyEventArgs e)
     {
-        if (!_popup.IsOpen) return;
+        if (!_popup.IsOpen)
+        {
+            if (e.Key == Key.Down) { ShowSuggestions(); e.Handled = _popup.IsOpen; }
+            return;
+        }
         switch (e.Key)
         {
             case Key.Down:

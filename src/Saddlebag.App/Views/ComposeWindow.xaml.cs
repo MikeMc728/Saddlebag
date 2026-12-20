@@ -666,6 +666,10 @@ public partial class ComposeWindow : Window
         CommandManager.InvalidateRequerySuggested();
     }
 
+    private void ToLabel_Click(object sender, MouseButtonEventArgs e) => ToBox.ShowSuggestions();
+    private void CcLabel_Click(object sender, MouseButtonEventArgs e) => CcBox.ShowSuggestions();
+    private void BccLabel_Click(object sender, MouseButtonEventArgs e) => BccBox.ShowSuggestions();
+
     private string Fields() => $"{ToBox.Text}\n{CcBox.Text}\n{BccBox.Text}\n{SubjectBox.Text}\n{_attachments.Count}";
 
     private async void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)

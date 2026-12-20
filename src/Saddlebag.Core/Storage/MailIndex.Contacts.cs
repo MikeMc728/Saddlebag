@@ -117,47 +117,91 @@ public sealed partial class MailIndex
         foreach (var a in addresses) CollectAddress(a.Address, a.Name);
     }
 
-    /// <summary>Autocomplete for To/Cc: contacts first, then collected addresses, by how often used.</summary>
+    /// <summary>
+    /// Autocomplete for To/Cc. Typed: contacts first, then people you've written to or collected (most used and most recent
+    /// first), then people who've written to you, leaving out automated senders. Empty: the people you deal with most.
+    /// Never your own addresses.
+    /// </summary>
     public List<AddressSuggestion> SuggestAddresses(string prefix, int limit = 12)
     {
         prefix = prefix.Trim();
-        if (prefix.Length == 0) return new();
-        var like = prefix.Replace("%", "").Replace("_", "") + "%";
-        var anywhere = "%" + like;
+        var own = (OwnAddresses?.Invoke() ?? []).Select(a => a.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var people = new Dictionary<string, Candidate>(StringComparer.OrdinalIgnoreCase);
+        Candidate Get(string email) => people.TryGetValue(email, out var x) ? x : people[email] = new Candidate(email);
 
         using var c = Open();
-        var results = new List<AddressSuggestion>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        using (var cmd = c.CreateCommand())
-        {
-            cmd.CommandText = """
-                SELECT COALESCE(NULLIF(ct.display_name,''), TRIM(ct.first_name || ' ' || ct.last_name)), ce.email
-                FROM contact_emails ce JOIN contacts ct ON ct.id = ce.contact_id
-                WHERE ce.email LIKE $like OR ct.display_name LIKE $any OR ct.first_name LIKE $like
-                   OR ct.last_name LIKE $like OR ct.nickname LIKE $like
-                LIMIT $n
-                """;
-            cmd.Parameters.AddWithValue("$like", like);
-            cmd.Parameters.AddWithValue("$any", anywhere);
-            cmd.Parameters.AddWithValue("$n", limit);
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
-                if (seen.Add(r.GetString(1))) results.Add(new(r.GetString(0), r.GetString(1), true));
-        }
-
-        if (results.Count < limit)
+        void Read(string sql, Action<SqliteDataReader> row)
         {
             using var cmd = c.CreateCommand();
-            cmd.CommandText = "SELECT name, email FROM collected WHERE email LIKE $like OR name LIKE $any ORDER BY uses DESC, last_used DESC LIMIT $n";
-            cmd.Parameters.AddWithValue("$like", like);
-            cmd.Parameters.AddWithValue("$any", anywhere);
-            cmd.Parameters.AddWithValue("$n", limit);
+            cmd.CommandText = sql;
             using var r = cmd.ExecuteReader();
-            while (r.Read() && results.Count < limit)
-                if (seen.Add(r.GetString(1))) results.Add(new(r.GetString(0), r.GetString(1), false));
+            while (r.Read()) if (!r.IsDBNull(0) && r.GetString(0).Trim().Length > 0) row(r);
         }
-        return results;
+
+        Read("""
+            SELECT ce.email, COALESCE(NULLIF(ct.display_name,''), TRIM(ct.first_name || ' ' || ct.last_name)), ct.nickname
+            FROM contact_emails ce JOIN contacts ct ON ct.id = ce.contact_id
+            """, r => { var x = Get(r.GetString(0).Trim()); x.Contact = true; x.Name = r.GetString(1); x.Nickname = r.GetString(2); });
+        Read("SELECT email, name, uses FROM collected", r =>
+        {
+            var x = Get(r.GetString(0).Trim()); x.Uses += r.GetInt32(2); x.Known = true;
+            if (x.Name.Length == 0) x.Name = r.GetString(1);
+        });
+        Read("SELECT email FROM written_to", r => { var x = Get(r.GetString(0).Trim()); x.Known = true; x.Uses += 1; });
+        // Senders: their latest name, when they last wrote and how often.
+        Read("SELECT from_addr, from_name, MAX(date), COUNT(*) FROM messages WHERE from_addr <> '' GROUP BY from_addr COLLATE NOCASE", r =>
+        {
+            var email = r.GetString(0).Trim();
+            if (!people.TryGetValue(email, out var x))
+            {
+                if (LooksAutomated(email)) return;
+                x = Get(email);
+            }
+            if (x.Name.Length == 0) x.Name = r.GetString(1);
+            x.Last = Math.Max(x.Last, r.GetInt64(2));
+            x.Received += r.GetInt32(3);
+        });
+
+        var list = people.Values.Where(x => !own.Contains(x.Email));
+        list = prefix.Length == 0
+            ? list.Where(x => x.Contact || x.Known)
+            : list.Where(x => x.Matches(prefix));
+        return list
+            .OrderByDescending(x => x.Contact)
+            .ThenByDescending(x => x.Known)
+            .ThenByDescending(x => x.Known ? x.Uses * 10 + x.Received : x.Received)
+            .ThenByDescending(x => x.Last)
+            .Take(limit)
+            .Select(x => new AddressSuggestion(x.Name.Trim().Trim('"', '\'').Trim(), x.Email, x.Contact))
+            .ToList();
+    }
+
+    /// <summary>Addresses no one reads replies to: no-reply, notifications, bounces and the like.</summary>
+    public static bool LooksAutomated(string email)
+    {
+        var local = email.Split('@')[0].ToLowerInvariant();
+        string[] words = ["noreply", "no-reply", "no_reply", "donotreply", "do-not-reply", "do_not_reply", "mailer-daemon", "postmaster",
+            "bounce", "notification", "notify", "alert", "newsletter", "news", "marketing", "mailer", "automated", "auto-confirm", "updates"];
+        return words.Any(local.Contains);
+    }
+
+    private sealed class Candidate(string email)
+    {
+        public string Email { get; } = email;
+        public string Name { get; set; } = "";
+        public string Nickname { get; set; } = "";
+        public bool Contact { get; set; }
+        public bool Known { get; set; }
+        public int Uses { get; set; }
+        public int Received { get; set; }
+        public long Last { get; set; }
+
+        /// <summary>The address starts with it, or a word of the name or nickname does ("mc" finds "Michael McCarthy").</summary>
+        public bool Matches(string prefix) =>
+            Email.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+            Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+            Nickname.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+            Name.Split([' ', '.', '-', '"', '\'', '(', ','], StringSplitOptions.RemoveEmptyEntries).Any(w => w.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
     }
 
     public Contact? FindContactByEmail(string email)

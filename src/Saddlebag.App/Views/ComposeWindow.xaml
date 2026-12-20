@@ -73,14 +73,14 @@
             <TextBlock Text="From" Style="{StaticResource FieldLabel}" />
             <ComboBox x:Name="FromBox" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,6" HorizontalAlignment="Stretch" />
 
-            <TextBlock Grid.Row="1" Text="To" Style="{StaticResource FieldLabel}" />
+            <TextBlock Grid.Row="1" Text="To" Style="{StaticResource FieldLabel}" Cursor="Hand" ToolTip="Pick from the people you write to" MouseLeftButtonUp="ToLabel_Click" />
             <c:AddressBox x:Name="ToBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" />
             <Button x:Name="CcToggle" Grid.Row="1" Grid.Column="2" Content="Cc / Bcc" Margin="8,0,0,6" Padding="10,4" Click="CcToggle_Click" />
 
-            <TextBlock x:Name="CcLabel" Grid.Row="2" Text="Cc" Style="{StaticResource FieldLabel}" Visibility="Collapsed" />
+            <TextBlock x:Name="CcLabel" Grid.Row="2" Text="Cc" Style="{StaticResource FieldLabel}" Cursor="Hand" MouseLeftButtonUp="CcLabel_Click" Visibility="Collapsed" />
             <c:AddressBox x:Name="CcBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,6" Visibility="Collapsed" />
 
-            <TextBlock x:Name="BccLabel" Grid.Row="3" Text="Bcc" Style="{StaticResource FieldLabel}" Visibility="Collapsed" />
+            <TextBlock x:Name="BccLabel" Grid.Row="3" Text="Bcc" Style="{StaticResource FieldLabel}" Cursor="Hand" MouseLeftButtonUp="BccLabel_Click" Visibility="Collapsed" />
             <c:AddressBox x:Name="BccBox" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,6" Visibility="Collapsed" />
 
             <TextBlock Grid.Row="4" Text="Subject" Style="{StaticResource FieldLabel}" />
