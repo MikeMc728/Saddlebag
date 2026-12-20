@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+
+PackageIdentifier: MikeMc728.Saddlebag
+PackageVersion: __VERSION__
+MinimumOSVersion: 10.0.17763.0
+InstallerType: wix
+Scope: user
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+UpgradeBehavior: install
+ReleaseDate: __DATE__
+AppsAndFeaturesEntries:
+- DisplayName: Saddlebag
+  Publisher: Saddlebag
+  DisplayVersion: __MSIVERSION__
+  ProductCode: '__PRODUCTCODE__'
+  UpgradeCode: '__UPGRADECODE__'
+Installers:
+- Architecture: x64
+  InstallerUrl: __URL__
+  InstallerSha256: __SHA256__
+  ProductCode: '__PRODUCTCODE__'
+ManifestType: installer
+ManifestVersion: 1.9.0

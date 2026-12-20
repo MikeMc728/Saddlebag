@@ -124,7 +124,8 @@ You don't need to add any API permissions: Saddlebag asks for IMAP and SMTP acce
 `tools/release.ps1` builds the app and the installer (WiX, in `installer/`). It then signs the installer with the release
 key, which is kept outside the repository; installed copies trust only that key (`Updater.ReleaseKey`). With
 `-Install` it installs the result on this PC. With `-Publish` it pushes and creates a GitHub release, which needs the
-[GitHub CLI](https://cli.github.com).
+[GitHub CLI](https://cli.github.com). Adding `-Winget` then sends the new version to winget
+(`packaging/winget` holds the manifest templates; needs [wingetcreate](https://github.com/microsoft/winget-create)).
 
 ## Layout
 

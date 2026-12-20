@@ -2,12 +2,14 @@
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1             build + sign into publish\
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Install    ...and install/update it on this PC
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Publish    ...and make a GitHub release (needs the gh CLI, signed in)
+#   ... -Publish -Winget   ...and send the new version to winget (microsoft/winget-pkgs; needs wingetcreate)
 # Installed copies update themselves from the newest GitHub release, and only accept an installer signed with the
 # release key (its public half is Updater.ReleaseKey). The private key is NOT in the repository:
 #   default  %USERPROFILE%\.saddlebag\release-signing-key.pem   (make one with: saddlebag-cli release-keygen <file>)
 param(
     [switch]$Install,
     [switch]$Publish,
+    [switch]$Winget,
     [string]$Notes = '',
     [string]$Key = (Join-Path $env:USERPROFILE '.saddlebag\release-signing-key.pem'),
     [string]$GitHubRemote = 'github'
@@ -79,4 +81,38 @@ if ($Publish) {
     gh release create "v$version" $msi "$msi.sig" --repo $ghRepo --target $commit --title "Saddlebag $version" --notes $Notes
     if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
     Write-Host "Released v$version on GitHub." -ForegroundColor Green
+}
+
+if ($Winget) {
+    if (-not $Publish) { throw "-Winget needs -Publish: winget points at the GitHub release." }
+    if (-not (Get-Command wingetcreate -ErrorAction SilentlyContinue)) { throw "Install wingetcreate (winget install Microsoft.WingetCreate)" }
+    # The installer's own codes and version, so winget recognises what's installed (Apps shows yy.M.n, not the release name).
+    $wi = New-Object -ComObject WindowsInstaller.Installer
+    $db = $wi.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $wi, @($msi, 0))
+    function Get-MsiProperty([string]$name) {
+        $v = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @("SELECT Value FROM Property WHERE Property='$name'"))
+        $v.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $v, $null) | Out-Null
+        $r = $v.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $v, $null)
+        $r.GetType().InvokeMember('StringData', 'GetProperty', $null, $r, 1)
+    }
+    $productCode = Get-MsiProperty 'ProductCode'; $upgradeCode = Get-MsiProperty 'UpgradeCode'; $msiVersion = Get-MsiProperty 'ProductVersion'
+    [System.Runtime.InteropServices.Marshal]::ReleaseComObject($db) | Out-Null
+    $sha = (Get-FileHash $msi -Algorithm SHA256).Hash
+    $url = "https://github.com/MikeMc728/Saddlebag/releases/download/v$version/Saddlebag-Setup-$version.msi"
+    $id = 'MikeMc728.Saddlebag'
+    $dir = Join-Path $out "winget\manifests\m\MikeMc728\Saddlebag\$version"
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $today = Get-Date -Format 'yyyy-MM-dd'
+    $template = Join-Path $repo 'packaging\winget'
+    foreach ($f in Get-ChildItem $template -Filter '*.yaml') {
+        $text = (Get-Content $f.FullName -Raw) -replace '__VERSION__', $version -replace '__URL__', $url -replace '__SHA256__', $sha `
+            -replace '__PRODUCTCODE__', $productCode -replace '__UPGRADECODE__', $upgradeCode -replace '__MSIVERSION__', $msiVersion -replace '__DATE__', $today
+        [System.IO.File]::WriteAllText((Join-Path $dir $f.Name), $text, (New-Object System.Text.UTF8Encoding $false))
+    }
+    winget validate --manifest $dir
+    if ($LASTEXITCODE -ne 0) { throw "winget manifest validation failed: $dir" }
+    $token = gh auth token
+    wingetcreate submit --token $token --prtitle "New version: $id version $version" $dir
+    if ($LASTEXITCODE -ne 0) { throw "wingetcreate submit failed" }
+    Write-Host "Sent $version to winget (a pull request on microsoft/winget-pkgs)." -ForegroundColor Green
 }
