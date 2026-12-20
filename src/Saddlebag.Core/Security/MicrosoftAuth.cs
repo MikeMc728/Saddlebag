@@ -19,7 +19,7 @@ public static class MicrosoftAuth
     /// public client, redirect URI http://localhost). A client ID is not a secret. Empty = Microsoft sign-in is off in this build;
     /// SADDLEBAG_MS_CLIENT_ID or the app's settings can supply one.
     /// </summary>
-    public const string BuiltInClientId = "";
+    public const string BuiltInClientId = "8f9ed923-25ee-4afb-bb8c-c2a93efe037e";
 
     private static string _clientId = Environment.GetEnvironmentVariable("SADDLEBAG_MS_CLIENT_ID") is { Length: > 0 } env ? env.Trim() : BuiltInClientId;
 

@@ -143,16 +143,31 @@ public partial class AccountsWindow : Window
         }
         finally { IsEnabled = true; Activate(); }
 
-        var a = again ?? AppServices.Accounts.All.FirstOrDefault(x => string.Equals(x.Email, r.Email, StringComparison.OrdinalIgnoreCase));
+        // The Microsoft sign-in name (which logs in to IMAP/SMTP) can be any address, e.g. a non-Microsoft one, while the
+        // mailbox is name@outlook.com: that one is the account's own address, used for sending.
+        var typed = EmailBox.Text.Trim();
+        var a = again ?? AppServices.Accounts.All.FirstOrDefault(x =>
+            string.Equals(x.Email, r.Email, StringComparison.OrdinalIgnoreCase) ||
+            (typed.Contains('@') && string.Equals(x.Email, typed, StringComparison.OrdinalIgnoreCase)) ||
+            string.Equals(x.Imap?.UserName, r.Email, StringComparison.OrdinalIgnoreCase) && x.UsesMicrosoftSignIn);
+        var mailbox = a is { Email.Length: > 0 } && a.Email.Contains('@') ? a.Email : typed.Contains('@') ? typed : r.Email;
+        if (r.Personal && !IsMicrosoftDomain(mailbox[(mailbox.IndexOf('@') + 1)..].ToLowerInvariant()))
+        {
+            var answer = InputDialog.Ask(this, "Your Outlook address",
+                $"You signed in to Microsoft as {r.Email}. Which Outlook.com or Hotmail address is this mailbox? (It's the address mail is sent from.)", "");
+            if (answer?.Trim() is { } x && x.Contains('@')) mailbox = x;
+        }
         var isNew = a is null;
         a ??= new AccountConfig
         {
-            Email = r.Email,
+            Email = mailbox,
             FullName = r.DisplayName,
-            Name = r.Personal ? "Outlook" : r.Email[(r.Email.IndexOf('@') + 1)..].Split('.')[0],
+            Name = r.Personal ? "Outlook" : mailbox[(mailbox.IndexOf('@') + 1)..].Split('.')[0],
         };
+        a.Email = mailbox;
+        if (string.IsNullOrWhiteSpace(a.FullName)) a.FullName = r.DisplayName;
         if (isNew && AppServices.Accounts.All.Any(x => string.Equals(x.Name, a.Name, StringComparison.OrdinalIgnoreCase)))
-            a.Name = r.Email;
+            a.Name = mailbox;
         a.Kind = AccountKind.Imap;
         a.Auth = AuthMethod.Microsoft;
         a.Imap = new ServerConfig { Host = MicrosoftAuth.ImapHost, Port = 993, Security = TransportSecurity.SslOnConnect, UserName = r.Email };
@@ -161,7 +176,7 @@ public partial class AccountsWindow : Window
         AppServices.Accounts.Save(a);
         _isNew = false;
         Reload(a.Id);
-        ResultText.Text = isNew ? $"✓ Signed in. {a.Email} added; its mail is on the way." : $"✓ Signed in as {r.Email}.";
+        ResultText.Text = isNew ? $"✓ Signed in as {r.Email}. {a.Email} added; its mail is on the way." : $"✓ Signed in as {r.Email}.";
         AppServices.Sync.SyncNow(a.Id);
     }
 
