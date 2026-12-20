@@ -1,0 +1,97 @@
+<Window x:Class="Saddlebag.Views.ComposeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:Saddlebag.Controls"
+        xmlns:vm="clr-namespace:Saddlebag.ViewModels"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Write" Icon="/Assets/saddlebag.ico" Width="960" Height="780" MinWidth="600" MinHeight="420"
+        WindowStartupLocation="CenterScreen" AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver">
+    <Window.InputBindings>
+        <KeyBinding Key="Enter" Modifiers="Ctrl" Command="{x:Static vm:ComposeCommands.Send}" />
+        <KeyBinding Key="S" Modifiers="Ctrl" Command="{x:Static vm:ComposeCommands.SaveDraft}" />
+    </Window.InputBindings>
+
+    <DockPanel>
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top" Padding="10,8" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="SendButton" Style="{DynamicResource AccentButtonStyle}" Padding="16,5" Margin="0,0,8,0"
+                        Command="{x:Static vm:ComposeCommands.Send}" ToolTip="Send (Ctrl+Enter)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE724;" /><TextBlock Text="Send" /></StackPanel>
+                </Button>
+                <Button x:Name="LaterButton" Style="{StaticResource ToolButton}" Click="Later_Click" ToolTip="Send at a time you choose">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE823;" /><TextBlock Text="Send later" /><TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" FontSize="10" Margin="6,0,0,0" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:ComposeCommands.SaveDraft}" ToolTip="Save draft (Ctrl+S)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE74E;" /><TextBlock Text="Save draft" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource ToolButton}" Click="Attach_Click" ToolTip="Attach files (or drag them onto this window)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE723;" /><TextBlock Text="Attach" /></StackPanel>
+                </Button>
+                <Button x:Name="TemplatesButton" Style="{StaticResource ToolButton}" Click="Templates_Click" ToolTip="Ready-made replies: put in text you use often, or save this one">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE70B;" /><TextBlock Text="Templates" /><TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" FontSize="10" Margin="6,0,0,0" /></StackPanel>
+                </Button>
+                <Rectangle Width="1" Fill="{StaticResource DividerBrush}" Margin="6,2,12,2" />
+                <Button Style="{StaticResource ToolButton}" Tag="bold" Click="Format_Click" ToolTip="Bold (Ctrl+B)" FontWeight="Bold" Content="B" Width="34" />
+                <Button Style="{StaticResource ToolButton}" Tag="italic" Click="Format_Click" ToolTip="Italic (Ctrl+I)" FontStyle="Italic" Content="I" Width="34" />
+                <Button Style="{StaticResource ToolButton}" Tag="underline" Click="Format_Click" ToolTip="Underline (Ctrl+U)" Width="34">
+                    <TextBlock Text="U" TextDecorations="Underline" />
+                </Button>
+                <Button Style="{StaticResource ToolButton}" Tag="insertUnorderedList" Click="Format_Click" ToolTip="Bullet list">
+                    <TextBlock Style="{StaticResource IconText}" Text="&#xE8FD;" Margin="0" />
+                </Button>
+                <Button Style="{StaticResource ToolButton}" Tag="insertOrderedList" Click="Format_Click" ToolTip="Numbered list">
+                    <TextBlock Style="{StaticResource IconText}" Text="&#xE9D5;" Margin="0" />
+                </Button>
+                <Button Style="{StaticResource ToolButton}" Click="Link_Click" ToolTip="Insert link">
+                    <TextBlock Style="{StaticResource IconText}" Text="&#xE71B;" Margin="0" />
+                </Button>
+                <Button Style="{StaticResource ToolButton}" Tag="removeFormat" Click="Format_Click" ToolTip="Clear formatting">
+                    <TextBlock Style="{StaticResource IconText}" Text="&#xE894;" Margin="0" />
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- Status -->
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Margin="12,4" Foreground="{StaticResource DimTextBrush}" TextTrimming="CharacterEllipsis" />
+
+        <!-- Header fields -->
+        <Grid DockPanel.Dock="Top" Margin="14,10,14,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="70" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="From" Style="{StaticResource FieldLabel}" />
+            <ComboBox x:Name="FromBox" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,6" HorizontalAlignment="Stretch" />
+
+            <TextBlock Grid.Row="1" Text="To" Style="{StaticResource FieldLabel}" />
+            <c:AddressBox x:Name="ToBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" />
+            <Button x:Name="CcToggle" Grid.Row="1" Grid.Column="2" Content="Cc / Bcc" Margin="8,0,0,6" Padding="10,4" Click="CcToggle_Click" />
+
+            <TextBlock x:Name="CcLabel" Grid.Row="2" Text="Cc" Style="{StaticResource FieldLabel}" Visibility="Collapsed" />
+            <c:AddressBox x:Name="CcBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,6" Visibility="Collapsed" />
+
+            <TextBlock x:Name="BccLabel" Grid.Row="3" Text="Bcc" Style="{StaticResource FieldLabel}" Visibility="Collapsed" />
+            <c:AddressBox x:Name="BccBox" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,6" Visibility="Collapsed" />
+
+            <TextBlock Grid.Row="4" Text="Subject" Style="{StaticResource FieldLabel}" />
+            <TextBox x:Name="SubjectBox" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Padding="8,5" Margin="0,0,0,4" SpellCheck.IsEnabled="True"
+                     TextChanged="SubjectBox_TextChanged" />
+        </Grid>
+
+        <WrapPanel x:Name="AttachmentPanel" DockPanel.Dock="Top" Margin="84,2,14,4" />
+
+        <Border Margin="14,4,14,4" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1" CornerRadius="4">
+            <wv2:WebView2 x:Name="Editor" DefaultBackgroundColor="White" />
+        </Border>
+    </DockPanel>
+</Window>

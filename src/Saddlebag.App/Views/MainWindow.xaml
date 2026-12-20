@@ -1,0 +1,657 @@
+<Window x:Class="Saddlebag.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Saddlebag.ViewModels"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Saddlebag" Icon="/Assets/saddlebag.ico"
+        Width="1500" Height="900" MinWidth="900" MinHeight="500">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="CellIcon" TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Quick actions shown at the right of a row while the mouse is over it -->
+        <Style x:Key="RowActionButton" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="B" Background="Transparent" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="B" Property="Background" Value="{StaticResource HoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <ControlTemplate x:Key="RowActions" TargetType="ContentControl">
+            <Border Background="{StaticResource PaneAltBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1" CornerRadius="5"
+                    Padding="2,1" Margin="0,0,6,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    TextElement.FontWeight="Normal" TextElement.Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Window}}">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource RowActionButton}" Click="RowArchive_Click" ToolTip="Archive (A)">
+                        <TextBlock Style="{StaticResource CellIcon}" Text="&#xE7B8;" />
+                    </Button>
+                    <Button Style="{StaticResource RowActionButton}" Click="RowRead_Click" ToolTip="Mark read / unread (M)">
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CellIcon}">
+                                    <Setter Property="Text" Value="&#xE8C3;" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsUnread}" Value="False">
+                                            <Setter Property="Text" Value="&#xE715;" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Button>
+                    <Button Style="{StaticResource RowActionButton}" Click="RowDelete_Click" ToolTip="Delete (Del)">
+                        <TextBlock Style="{StaticResource CellIcon}" Text="&#xE74D;" />
+                    </Button>
+                </StackPanel>
+            </Border>
+        </ControlTemplate>
+
+        <!-- Two-line list ("cards"), used instead of the columns when the list is narrow -->
+        <Style x:Key="CardItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Margin="2,0" Padding="4,5,10,6"
+                                BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1">
+                            <Grid>
+                                <ContentPresenter />
+                                <ContentControl x:Name="Actions" Template="{StaticResource RowActions}" Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource HoverBrush}" />
+                                <Setter TargetName="Actions" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{StaticResource SelectedTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsUnread}" Value="True">
+                    <Setter Property="FontWeight" Value="Bold" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="CardTemplate" DataType="{x:Type vm:MessageItem}">
+            <Grid ToolTip="{Binding CorrespondentTip}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Background="Transparent" Width="22" Height="22" Cursor="Hand" ToolTip="Read / unread" MouseLeftButtonUp="UnreadDot_Click">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" Visibility="{Binding IsUnread, Converter={StaticResource BoolToVis}}" />
+                </Border>
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Correspondent, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding ThreadCountText, Mode=OneWay}" Foreground="{StaticResource DimTextBrush}" FontWeight="Normal" />
+                </TextBlock>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <TextBlock Text="&#xE7BA;" Style="{StaticResource CellIcon}" Margin="0,0,6,0" Foreground="{DynamicResource ErrorBrush}" FontWeight="Normal"
+                               Visibility="{Binding IsBounced, Converter={StaticResource BoolToVis}}" ToolTip="Not delivered to everyone: open it to see why" />
+                    <TextBlock Text="&#xE723;" Style="{StaticResource CellIcon}" Margin="0,0,8,0" Foreground="{StaticResource DimTextBrush}"
+                               Visibility="{Binding HasAttachments, Converter={StaticResource BoolToVis}}" ToolTip="Has attachments" />
+                    <TextBlock Text="{Binding DateText}" Foreground="{StaticResource DimTextBrush}" FontWeight="Normal" ToolTip="{Binding FullDate}" />
+                </StackPanel>
+                <TextBlock Grid.Row="1" Grid.Column="1" TextTrimming="CharacterEllipsis" Margin="0,2,0,0">
+                    <Run Text="{Binding Subject, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Preview, Mode=OneWay}" Foreground="{StaticResource DimTextBrush}" FontWeight="Normal" />
+                </TextBlock>
+                <Border Grid.Row="1" Grid.Column="2" HorizontalAlignment="Right" Background="Transparent" Width="22" Height="20" Cursor="Hand"
+                        ToolTip="Flag" MouseLeftButtonUp="FlagCell_Click" Margin="0,2,-4,0">
+                    <TextBlock Text="&#xE7C1;" FontWeight="Normal">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CellIcon}">
+                                <Setter Property="Foreground" Value="{StaticResource FaintIconBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFlagged}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource FlagBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Border>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{x:Static vm:Commands.GetMail}" />
+        <KeyBinding Key="N" Modifiers="Ctrl" Command="{x:Static vm:Commands.Write}" />
+        <KeyBinding Key="R" Modifiers="Ctrl" Command="{x:Static vm:Commands.Reply}" />
+        <KeyBinding Key="R" Modifiers="Ctrl+Shift" Command="{x:Static vm:Commands.ReplyAll}" />
+        <KeyBinding Key="L" Modifiers="Ctrl" Command="{x:Static vm:Commands.Forward}" />
+        <KeyBinding Key="K" Modifiers="Ctrl" Command="{x:Static vm:Commands.FocusSearch}" />
+        <KeyBinding Key="F" Modifiers="Ctrl" Command="{x:Static vm:Commands.FocusSearch}" />
+        <KeyBinding Key="P" Modifiers="Ctrl" Command="{x:Static vm:Commands.Print}" />
+    </Window.InputBindings>
+
+    <DockPanel>
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top" Padding="10,8" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1">
+            <DockPanel x:Name="ToolbarDock" LastChildFill="False" SizeChanged="ToolbarDock_SizeChanged">
+                <StackPanel x:Name="LeftTools" Orientation="Horizontal" DockPanel.Dock="Left">
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.GetMail}" ToolTip="Check all accounts now (F5)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE72C;" /><TextBlock Text="Get mail" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.Write}" ToolTip="New message (Ctrl+N)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE70F;" /><TextBlock Text="Write" /></StackPanel>
+                    </Button>
+                    <Rectangle Width="1" Fill="{StaticResource DividerBrush}" Margin="4,2,10,2" />
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.Reply}" ToolTip="Reply (Ctrl+R)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE97A;" /><TextBlock Text="Reply" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.ReplyAll}" ToolTip="Reply to everyone (Ctrl+Shift+R)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE97A;" /><TextBlock Text="Reply all" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.Forward}" ToolTip="Forward (Ctrl+L)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE72A;" /><TextBlock Text="Forward" /></StackPanel>
+                    </Button>
+                    <Rectangle Width="1" Fill="{StaticResource DividerBrush}" Margin="4,2,10,2" />
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.ToggleRead}" ToolTip="Mark read / unread (M)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE8C3;" /><TextBlock Text="Read" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.ToggleFlag}" ToolTip="Flag (S)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE7C1;" /><TextBlock Text="Flag" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.Delete}" ToolTip="Delete (Del)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE74D;" /><TextBlock Text="Delete" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.Archive}" ToolTip="Archive: out of the inbox, kept in Archive (A)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE7B8;" /><TextBlock Text="Archive" /></StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel x:Name="RightTools" Orientation="Horizontal" DockPanel.Dock="Right">
+                    <ToggleButton x:Name="ConversationToggle" Margin="0,0,6,0" Padding="10,5" Checked="ConversationToggle_Click" Unchecked="ConversationToggle_Click"
+                                  ToolTip="Group messages into conversations">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE8BD;" /><TextBlock Text="Conversations" /></StackPanel>
+                    </ToggleButton>
+                    <ToggleButton x:Name="ImagesToggle" Margin="0,0,6,0" Padding="10,5" Checked="ImagesToggle_Changed" Unchecked="ImagesToggle_Changed"
+                                  ToolTip="Show images embedded in emails. Images from the internet stay blocked unless you allow them per message or sender.">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xEB9F;" /><TextBlock Text="Images" /></StackPanel>
+                    </ToggleButton>
+                    <Button x:Name="LayoutButton" Style="{StaticResource ToolButton}" Click="Layout_Click" ToolTip="Show the message below the list or on the right, and other view options">
+                        <StackPanel Orientation="Horizontal"><TextBlock x:Name="LayoutIcon" Style="{StaticResource IconText}" Text="&#xE8A0;" /><TextBlock Text="Layout" /><TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" FontSize="9" Margin="6,1,0,0" /></StackPanel>
+                    </Button>
+                    <Grid Width="300" Margin="6,0,10,0">
+                        <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown"
+                                 Padding="30,6,8,6" />
+                        <TextBlock Style="{StaticResource IconText}" Text="&#xE721;" Margin="10,0,0,0" HorizontalAlignment="Left"
+                                   Foreground="{StaticResource DimTextBrush}" IsHitTestVisible="False" />
+                        <TextBlock Text="Search all mail" Margin="32,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                   Foreground="{StaticResource DimTextBrush}" x:Name="SearchHint" />
+                    </Grid>
+                    <Button Style="{StaticResource ToolButton}" Click="Rules_Click" ToolTip="Inbox rules: sort mail into folders automatically">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE71C;" /><TextBlock Text="Rules" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Click="Contacts_Click" ToolTip="Address book">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE779;" /><TextBlock Text="Contacts" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Click="Accounts_Click" ToolTip="Add or change mail accounts">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE77B;" /><TextBlock Text="Accounts" /></StackPanel>
+                    </Button>
+                    <Button x:Name="ToolsButton" Style="{StaticResource ToolButton}" Click="Tools_Click" ToolTip="Clean up senders, moving to a new address, print">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE90F;" /><TextBlock Text="Tools" /><TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" FontSize="9" Margin="6,1,0,0" /></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Click="Settings_Click" ToolTip="Settings: layout, images, notifications, startup">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE713;" /><TextBlock Text="Settings" /></StackPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom" Padding="12,4" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0">
+            <DockPanel>
+                <Button x:Name="UpdateButton" DockPanel.Dock="Right" Visibility="Collapsed" Click="UpdateButton_Click" Padding="10,1" Margin="12,0,0,0"
+                        FontSize="12" Style="{DynamicResource AccentButtonStyle}" />
+                <Button x:Name="OutboxButton" DockPanel.Dock="Right" Visibility="Collapsed" Click="OutboxButton_Click" Padding="10,1" Margin="12,0,0,0"
+                        FontSize="12" ToolTip="Messages waiting to be sent later" />
+                <TextBlock x:Name="CountText" DockPanel.Dock="Right" Foreground="{StaticResource DimTextBrush}" />
+                <StackPanel x:Name="UndoHost" DockPanel.Dock="Left" Orientation="Horizontal" />
+                <TextBlock x:Name="StatusText" Foreground="{StaticResource DimTextBrush}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="FolderColumn" Width="240" MinWidth="160" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Folders -->
+            <TreeView x:Name="FolderTree" Grid.Column="0" BorderThickness="0" Padding="4,6" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                      SelectedItemChanged="FolderTree_SelectedItemChanged" Background="{StaticResource ListBackgroundBrush}"
+                      PreviewMouseRightButtonDown="FolderTree_PreviewMouseRightButtonDown" ContextMenuOpening="FolderTree_ContextMenuOpening"
+                      AllowDrop="True" DragOver="FolderTree_DragOver" DragLeave="FolderTree_DragLeave" Drop="FolderTree_Drop"
+                      PreviewMouseLeftButtonDown="FolderTree_PreviewMouseLeftButtonDown" PreviewMouseMove="FolderTree_PreviewMouseMove">
+                <TreeView.ContextMenu>
+                    <ContextMenu x:Name="FolderMenu" />
+                </TreeView.ContextMenu>
+                <TreeView.ItemContainerStyle>
+                    <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                    </Style>
+                </TreeView.ItemContainerStyle>
+                <TreeView.ItemTemplate>
+                    <HierarchicalDataTemplate DataType="{x:Type vm:FolderNode}" ItemsSource="{Binding Children}">
+                        <Border CornerRadius="4" Padding="4,0" Margin="-4,0,0,0" BorderThickness="1">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource DropTargetBrush}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                        <StackPanel Margin="0,2">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Background="{StaticResource AccentBrush}" CornerRadius="8" Padding="6,0" Margin="8,0,0,0"
+                                        VerticalAlignment="Center" Visibility="{Binding HasUnread, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding UnreadText}" FontSize="11" Foreground="{StaticResource OnAccentBrush}" FontWeight="SemiBold" />
+                                </Border>
+                                <TextBlock Style="{StaticResource IconText}" Text="{Binding Icon}" FontSize="13" />
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Kind}" Value="Account">
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Kind}" Value="Unified">
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Selectable}" Value="False">
+                                                    <Setter Property="Foreground" Value="{StaticResource DimTextBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DockPanel>
+                            <TextBlock Text="{Binding Status}" FontSize="11" Margin="20,1,0,0" TextTrimming="CharacterEllipsis" MaxWidth="200"
+                                       HorizontalAlignment="Left">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource DimTextBrush}" />
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Status}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding StatusIsError}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                        </Border>
+                    </HierarchicalDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
+
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          Background="{StaticResource DividerBrush}" ResizeBehavior="PreviousAndNext" />
+
+            <!-- List + reader; arranged below or beside each other in code (ApplyLayout) -->
+            <Grid x:Name="ContentGrid" Grid.Column="2">
+                <!-- Message list -->
+                <Grid x:Name="ListPanel">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0">
+                    <DockPanel Margin="14,6,10,4">
+                        <Button x:Name="SortButton" DockPanel.Dock="Right" Padding="10,3" Margin="6,0,0,0" VerticalAlignment="Center"
+                                Click="SortButton_Click" Visibility="Collapsed" ToolTip="Sort the list" />
+                        <ToggleButton x:Name="UnreadToggle" DockPanel.Dock="Right" Padding="10,3" VerticalAlignment="Center"
+                                      Checked="UnreadToggle_Changed" Unchecked="UnreadToggle_Changed"
+                                      ToolTip="Show only unread mail. Messages you open stay in the list until you leave the folder. N jumps to the next unread.">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Unread only" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <Button x:Name="SaveSearchButton" DockPanel.Dock="Right" Padding="10,3" Margin="6,0,0,0" VerticalAlignment="Center"
+                                Click="SaveSearch_Click" Visibility="Collapsed" ToolTip="Keep this search in the folder list">
+                            <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE734;" /><TextBlock Text="Save search" /></StackPanel>
+                        </Button>
+                        <TextBlock x:Name="ListTitle" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </DockPanel>
+                        <!-- Inboxes only: all mail, mail from people you know, or everything else -->
+                        <StackPanel x:Name="InboxSplitPanel" Orientation="Horizontal" Margin="14,0,10,6" HorizontalAlignment="Left"
+                                    Visibility="Collapsed">
+                            <RadioButton x:Name="SplitAll" GroupName="InboxSplit" Style="{StaticResource {x:Type ToggleButton}}" Padding="10,3"
+                                         Checked="InboxSplit_Changed" Content="All" ToolTip="All mail in the inbox" />
+                            <RadioButton x:Name="SplitPeople" GroupName="InboxSplit" Style="{StaticResource {x:Type ToggleButton}}" Padding="10,3" Margin="2,0,0,0"
+                                         Checked="InboxSplit_Changed"
+                                         ToolTip="Only mail from people you know: your contacts and anyone you've written to">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="People" />
+                                    <TextBlock x:Name="PeopleCount" Margin="6,0,0,0" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SplitOther" GroupName="InboxSplit" Style="{StaticResource {x:Type ToggleButton}}" Padding="10,3" Margin="2,0,0,0"
+                                         Checked="InboxSplit_Changed"
+                                         ToolTip="Everything else: newsletters, shops, banks, notices">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Other" />
+                                    <TextBlock x:Name="OtherCount" Margin="6,0,0,0" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </StackPanel>
+                    <ListView x:Name="MessageList" Grid.Row="1" SelectionMode="Extended" BorderThickness="0" Background="{StaticResource ListBackgroundBrush}"
+                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                              SelectionChanged="MessageList_SelectionChanged" KeyDown="MessageList_KeyDown"
+                              MouseDoubleClick="MessageList_MouseDoubleClick" ContextMenuOpening="MessageList_ContextMenuOpening"
+                              SizeChanged="MessageList_SizeChanged"
+                              PreviewMouseLeftButtonDown="MessageList_PreviewMouseLeftButtonDown" PreviewMouseMove="MessageList_PreviewMouseMove"
+                              PreviewMouseLeftButtonUp="MessageList_PreviewMouseLeftButtonUp">
+                        <ListView.ContextMenu>
+                            <ContextMenu x:Name="ListMenu">
+                                <MenuItem Header="Reply" Command="{x:Static vm:Commands.Reply}" />
+                                <MenuItem Header="Reply all" Command="{x:Static vm:Commands.ReplyAll}" />
+                                <MenuItem Header="Forward" Command="{x:Static vm:Commands.Forward}" />
+                                <Separator />
+                                <MenuItem Header="Mark read / unread" Command="{x:Static vm:Commands.ToggleRead}" InputGestureText="M" />
+                                <MenuItem Header="Flag / unflag" Command="{x:Static vm:Commands.ToggleFlag}" InputGestureText="S" />
+                                <MenuItem x:Name="MoveMenu" Header="Move to" />
+                                <MenuItem x:Name="SnoozeMenu" Header="Snooze until" />
+                                <MenuItem Header="View headers / source…" Click="ViewHeaders_Click" />
+                                <MenuItem Header="Archive" Command="{x:Static vm:Commands.Archive}" InputGestureText="A" />
+                                <MenuItem Header="Print…" Command="{x:Static vm:Commands.Print}" InputGestureText="Ctrl+P" />
+                                <MenuItem Header="Save as .eml…" Click="SaveEml_Click" />
+                                <MenuItem Header="Add sender to contacts" Click="AddSenderToContacts_Click" />
+                                <MenuItem Header="Make a rule from this message…" Click="MakeRule_Click" />
+                                <Separator />
+                                <MenuItem Header="Delete" Command="{x:Static vm:Commands.Delete}" InputGestureText="Del" />
+                            </ContextMenu>
+                        </ListView.ContextMenu>
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="30" />
+                                <!-- The Fluent row template has no column support, so lay out cells ourselves -->
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewItem">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Margin="2,0" Padding="0,4">
+                                                <Grid>
+                                                    <GridViewRowPresenter VerticalAlignment="Center" Content="{TemplateBinding Content}"
+                                                                          Columns="{TemplateBinding GridView.ColumnCollection}" />
+                                                    <ContentControl x:Name="Actions" Template="{StaticResource RowActions}" Visibility="Collapsed" />
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource HoverBrush}" />
+                                                    <Setter TargetName="Actions" Property="Visibility" Value="Visible" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectedBrush}" />
+                                                    <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{StaticResource SelectedTextBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsUnread}" Value="True">
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.View>
+                            <GridView x:Name="Columns" AllowsColumnReorder="True">
+                                <GridViewColumn x:Name="ColUnread" Width="30" Header="●">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="Transparent" Width="22" Height="22" Cursor="Hand" ToolTip="Read / unread"
+                                                    MouseLeftButtonUp="UnreadDot_Click">
+                                                <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}"
+                                                         Visibility="{Binding IsUnread, Converter={StaticResource BoolToVis}}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn x:Name="ColFlag" Width="30" Header="⚑">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Background="Transparent" Width="22" Height="22" Cursor="Hand" ToolTip="Flag"
+                                                    MouseLeftButtonUp="FlagCell_Click">
+                                                <TextBlock Text="&#xE7C1;" FontWeight="Normal">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CellIcon}">
+                                                            <Setter Property="Foreground" Value="{StaticResource FaintIconBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsFlagged}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource FlagBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn x:Name="ColAttach" Width="34" Header="📎">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellIcon}" Text="&#xE723;" FontWeight="Normal" Foreground="{StaticResource DimTextBrush}"
+                                                       Visibility="{Binding HasAttachments, Converter={StaticResource BoolToVis}}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn x:Name="ColFrom" Width="220" Header="From">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellText}" Text="{Binding Correspondent}" ToolTip="{Binding CorrespondentTip}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn x:Name="ColSubject" Width="420" Header="Subject">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource CellIcon}" Text="&#xE97A;" FontWeight="Normal" Margin="0,0,6,0"
+                                                           Foreground="{StaticResource DimTextBrush}" ToolTip="Replied"
+                                                           Visibility="{Binding IsAnswered, Converter={StaticResource BoolToVis}}" />
+                                                <TextBlock Text="&#xE7BA;" Style="{StaticResource CellIcon}" Margin="0,0,6,0" Foreground="{DynamicResource ErrorBrush}" FontWeight="Normal"
+                                                           Visibility="{Binding IsBounced, Converter={StaticResource BoolToVis}}" ToolTip="Not delivered to everyone: open it to see why" />
+                                                <TextBlock Style="{StaticResource CellText}" Text="{Binding Subject}" />
+                                                <TextBlock Style="{StaticResource CellText}" Text="{Binding ThreadCountText}" Margin="6,0,0,0"
+                                                           Foreground="{StaticResource AccentBrush}" FontWeight="Normal" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn x:Name="ColTo" Width="200" Header="To">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellText}" Text="{Binding ToText}" ToolTip="{Binding ToText}" FontWeight="Normal" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn x:Name="ColFolder" Width="120" Header="Folder">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellText}" Text="{Binding FolderName}" FontWeight="Normal" Foreground="{StaticResource DimTextBrush}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn x:Name="ColSize" Width="80" Header="Size">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellText}" Text="{Binding SizeText}" FontWeight="Normal" Foreground="{StaticResource DimTextBrush}" HorizontalAlignment="Right" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn x:Name="ColAccount" Width="120" Header="Account">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellText}" Text="{Binding AccountName}" FontWeight="Normal" Foreground="{StaticResource DimTextBrush}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn x:Name="ColDate" Width="140" Header="Date">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellText}" Text="{Binding DateText}" ToolTip="{Binding FullDate}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                    <TextBlock x:Name="EmptyListText" Grid.Row="1" Text="Nothing here" HorizontalAlignment="Center" Margin="0,60,0,0"
+                               Foreground="{StaticResource DimTextBrush}" Visibility="Collapsed" />
+                </Grid>
+
+                <GridSplitter x:Name="ContentSplitter" Background="{StaticResource DividerBrush}" ResizeBehavior="PreviousAndNext"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+
+                <!-- Reader -->
+                <Grid x:Name="ReaderPanel">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Conversation strip -->
+                    <Border x:Name="ConversationPanel" Padding="12,6" Visibility="Collapsed"
+                            BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" Background="{StaticResource PaneAltBrush}">
+                        <DockPanel>
+                            <TextBlock x:Name="ConversationTitle" DockPanel.Dock="Top" FontWeight="SemiBold" Margin="2,0,0,4" />
+                            <ListBox x:Name="ConversationList" MaxHeight="150" BorderThickness="0" Background="Transparent"
+                                     SelectionChanged="ConversationList_SelectionChanged">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="Padding" Value="6,2" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DateText}" Foreground="{StaticResource DimTextBrush}" Margin="10,0,0,0" />
+                                            <TextBlock DockPanel.Dock="Left" Text="{Binding From}" Width="180" TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsUnread}" Value="True">
+                                                                <Setter Property="FontWeight" Value="Bold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Preview}" Foreground="{StaticResource DimTextBrush}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <Border x:Name="ReaderHeader" Grid.Row="1" Padding="18,12,18,10" Visibility="Collapsed"
+                            BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1">
+                        <StackPanel>
+                            <TextBlock x:Name="HdrSubject" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Headers" Click="ViewHeaders_Click" Padding="8,1" Margin="12,0,0,0" FontSize="12"
+                                        ToolTip="Full headers and source: check where this mail really came from" />
+                                <Button x:Name="UnsubButton" DockPanel.Dock="Right" Click="Unsubscribe_Click" Padding="8,1" Margin="12,0,0,0" FontSize="12"
+                                        Visibility="Collapsed" Content="Unsubscribe" />
+                                <TextBlock x:Name="HdrDate" DockPanel.Dock="Right" Foreground="{StaticResource DimTextBrush}" VerticalAlignment="Center" />
+                                <TextBlock TextTrimming="CharacterEllipsis">
+                                    <Run x:Name="HdrFromName" FontWeight="SemiBold" />
+                                    <Run x:Name="HdrFromAddr" Foreground="{StaticResource DimTextBrush}" />
+                                </TextBlock>
+                            </DockPanel>
+                            <TextBlock x:Name="HdrTo" Foreground="{StaticResource DimTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock x:Name="HdrCc" Foreground="{StaticResource DimTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            <WrapPanel x:Name="AttachmentPanel" Margin="0,8,0,0" />
+                            <Border x:Name="BouncePanel" Visibility="Collapsed" Margin="0,8,0,0" Padding="12,10" BorderThickness="4,0,0,0" />
+                            <Border x:Name="InvitePanel" Visibility="Collapsed" Margin="0,8,0,0" Padding="12,10" CornerRadius="6"
+                                    Background="{StaticResource PaneAltBrush}" BorderBrush="{StaticResource DividerBrush}" BorderThickness="1" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Phishing / authenticity warnings -->
+                    <Border x:Name="CheckBar" Grid.Row="2" Padding="14,8,18,8" Visibility="Collapsed" BorderThickness="4,0,0,0">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Why?" Click="ViewHeaders_Click" Padding="10,3" VerticalAlignment="Top"
+                                    ToolTip="Headers and the full authenticity checks" />
+                            <TextBlock x:Name="CheckIcon" Style="{StaticResource IconText}" Text="&#xE7BA;" FontSize="16" VerticalAlignment="Top" Margin="0,1,10,0" />
+                            <StackPanel x:Name="CheckList" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        </DockPanel>
+                    </Border>
+
+                    <Border x:Name="RemoteBar" Grid.Row="3" Background="{StaticResource WarnBarBrush}" Padding="18,6" Visibility="Collapsed">
+                        <DockPanel>
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <Button Content="Show images" Click="ShowImages_Click" Padding="10,3" Margin="0,0,8,0" />
+                                <Button Content="Always for this sender" Click="TrustSender_Click" Padding="10,3" />
+                            </StackPanel>
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="Images are hidden. Images from the internet can tell the sender you opened this mail." />
+                        </DockPanel>
+                    </Border>
+
+                    <wv2:WebView2 x:Name="Reader" Grid.Row="4" Visibility="Collapsed" />
+                    <StackPanel x:Name="ReaderEmpty" Grid.Row="4" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Image Source="/Assets/saddlebag.ico" Width="96" Height="96" Opacity="0.5" />
+                        <TextBlock Text="Pick a message to read" Margin="0,12,0,0" Foreground="{StaticResource DimTextBrush}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

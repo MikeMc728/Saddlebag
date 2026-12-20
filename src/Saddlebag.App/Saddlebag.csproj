@@ -1,0 +1,46 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- WinForms only for the tray icon -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Saddlebag</RootNamespace>
+    <AssemblyName>Saddlebag</AssemblyName>
+    <ApplicationIcon>Assets\saddlebag.ico</ApplicationIcon>
+    <!-- Version = build date and time, e.g. 2026.12.05.1420 (the SDK adds +git commit to the informational
+         version). File version needs plain numbers, so it's 2026.12.5.1420 there. -->
+    <BuildStamp>$([System.DateTime]::Now.ToString("yyyy.MM.dd.HHmm"))</BuildStamp>
+    <Version>$([System.DateTime]::Now.ToString("yyyy.M.d")).$([MSBuild]::Add($([MSBuild]::Multiply($([System.DateTime]::Now.Hour), 100)), $([System.DateTime]::Now.Minute)))</Version>
+    <InformationalVersion>$(BuildStamp)</InformationalVersion>
+    <Product>Saddlebag</Product>
+    <Description>Saddlebag mail</Description>
+    <!-- Fluent theme (ThemeMode) is marked experimental in WPF -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\saddlebag.ico" />
+    <!-- Inter (SIL Open Font License, licence text alongside): the Mac-style themes' stand-in for Apple's San Francisco,
+         whose licence doesn't allow use on Windows. -->
+    <Resource Include="Fonts\*.ttf" />
+    <Resource Include="Fonts\Inter-LICENSE.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Saddlebag.Core\Saddlebag.Core.csproj" />
+  </ItemGroup>
+
+</Project>

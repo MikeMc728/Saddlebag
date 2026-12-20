@@ -1,0 +1,72 @@
+<!-- Saddlebag installer: per-user (no admin), into %LOCALAPPDATA%\Programs\Saddlebag, with a Start-menu shortcut and an
+     entry in Settings > Apps. Mail, accounts and settings live in %LOCALAPPDATA%\Saddlebag and are never touched,
+     not even by uninstalling. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Saddlebag" Manufacturer="Saddlebag" Version="$(var.ProductVersion)" Language="1033"
+           UpgradeCode="79f73fa8-e46f-4cb4-9749-080965a86a4e" Scope="perUser" Compressed="yes">
+    <SummaryInformation Description="Saddlebag mail $(var.AppVersion)" />
+    <!-- The old version is removed first, so every file is the new build's. -->
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Saddlebag is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="SaddlebagIcon" SourceFile="$(sys.SOURCEFILEDIR)..\src\Saddlebag.App\Assets\saddlebag.ico" />
+    <Property Id="ARPPRODUCTICON" Value="SaddlebagIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/MikeMc728/Saddlebag" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/MikeMc728/Saddlebag/issues" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Saddlebag" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="Saddlebag">
+      <Component Id="App" Directory="INSTALLFOLDER" Guid="ef2e9c55-8fb9-4e79-b5c8-2315bfd463b6">
+        <RegistryValue Root="HKCU" Key="Software\Saddlebag\Installer" Name="Folder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        <File Id="SaddlebagExe" Source="$(var.AppDir)\Saddlebag.exe" />
+        <!-- Left by the old file-share updater. -->
+        <RemoveFile Id="OldUpdateSource" Name="update-source.txt" On="both" />
+        <RemoveFile Id="OldExe" Name="Saddlebag.exe.old" On="both" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+        <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
+      </Component>
+      <Component Id="StartMenu" Directory="ProgramMenuFolder" Guid="e93f28fd-329d-4d44-9964-25d6bfabc4bc">
+        <RegistryValue Root="HKCU" Key="Software\Saddlebag\Installer" Name="Shortcut" Type="integer" Value="1" KeyPath="yes" />
+        <Shortcut Id="SaddlebagShortcut" Name="Saddlebag" Description="Saddlebag mail"
+                  Target="[INSTALLFOLDER]Saddlebag.exe" WorkingDirectory="INSTALLFOLDER" />
+      </Component>
+    </Feature>
+
+    <!-- A copy that's running (maybe hidden in the tray) is asked to close first; uninstalling also removes its
+         "start with Windows" entry. Both wait for it to close. -->
+    <Property Id="EXISTINGEXE">
+      <DirectorySearch Id="FindInstalled" Path="[LocalAppDataFolder]Programs\Saddlebag" Depth="0">
+        <FileSearch Id="FindInstalledExe" Name="Saddlebag.exe" />
+      </DirectorySearch>
+    </Property>
+    <CustomAction Id="QuitRunning" Property="EXISTINGEXE" ExeCommand="--quit" Return="ignore" />
+    <CustomAction Id="UninstallCleanup" Property="EXISTINGEXE" ExeCommand="--uninstalling" Return="ignore" />
+    <CustomAction Id="LaunchApp" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]Saddlebag.exe&quot;" Return="asyncNoWait" />
+
+    <InstallUISequence>
+      <Custom Action="QuitRunning" Before="ExecuteAction" Condition="EXISTINGEXE" />
+    </InstallUISequence>
+    <InstallExecuteSequence>
+      <Custom Action="QuitRunning" Before="InstallValidate" Condition="EXISTINGEXE AND NOT (REMOVE=&quot;ALL&quot;)" />
+      <Custom Action="UninstallCleanup" Before="InstallValidate" Condition="EXISTINGEXE AND REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
+    <!-- Welcome + licence, then install; "Start Saddlebag" ticked on the last page. -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(sys.SOURCEFILEDIR)License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start Saddlebag" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <UI>
+      <ui:WixUI Id="WixUI_Minimal" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>

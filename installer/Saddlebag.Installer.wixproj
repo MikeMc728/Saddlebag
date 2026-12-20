@@ -1,0 +1,16 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- Builds the Windows installer (per-user .msi, no admin needed) from the published app.
+       Normally run by tools\release.ps1, which passes ProductVersion and AppDir. -->
+  <PropertyGroup>
+    <OutputName>Saddlebag-Setup</OutputName>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <AppVersion Condition="'$(AppVersion)' == ''">dev</AppVersion>
+    <AppDir Condition="'$(AppDir)' == ''">$(MSBuildThisFileDirectory)..\publish\app</AppDir>
+    <DefineConstants>ProductVersion=$(ProductVersion);AppVersion=$(AppVersion);AppDir=$(AppDir)</DefineConstants>
+    <!-- Per-user install into the profile: these checks are written for per-machine installs. -->
+    <SuppressIces>ICE38;ICE43;ICE57;ICE61;ICE64;ICE91</SuppressIces>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>
