@@ -55,7 +55,7 @@ internal static class DemoMail
 
         Add(inbox, Mail("Aoife Kelly", "aoife.kelly@mail.example", "Photos from Saturday", TimeSpan.FromHours(2),
             "Hi Sam,\n\nHere are the best ones from the harbour walk. The one of the boats came out really well.\n\nAoife", attach: "harbour-walk.jpg"), MailFlags.None);
-        Add(inbox, Mail("Glenmore Cycling Club", "secretary@glenmore-cc.example", "Christmas spin: Sunday 27th, 10am", TimeSpan.FromHours(5),
+        Add(inbox, Mail("Glenroe Cycling Club", "secretary@glenroe-cc.example", "Christmas spin: Sunday 27th, 10am", TimeSpan.FromHours(5),
             "Christmas spin, Sunday 27 December, 10am from the church car park. 40 km at an easy pace, coffee stop at the half-way mark.", ClubHtml), MailFlags.None);
         Add(inbox, Mail("Conor Walsh", "conor.walsh@mail.example", "Re: Borrowing the trailer", TimeSpan.FromHours(26),
             "No problem at all, call over Saturday morning and it's yours for the weekend.\n\nConor"), MailFlags.Seen | MailFlags.Answered);
@@ -69,7 +69,7 @@ internal static class DemoMail
             "Bran is due his yearly booster this month. Reply to this email or ring us to book a time."));
         Add(inbox, Mail("Pat Byrne", "pat.byrne@mail.example", "Old photos from the attic", TimeSpan.FromDays(4.3),
             "Found a box of these when clearing out. Some of you as a small lad on the bike!\n\nDad", attach: "attic-photos.jpg"), MailFlags.Seen | MailFlags.Flagged);
-        Add(inbox, Mail("Glenmore Library", "noreply@glenmore-library.example", "Books due back on 2 January", TimeSpan.FromDays(5.1),
+        Add(inbox, Mail("Glenroe Library", "noreply@glenroe-library.example", "Books due back on 2 January", TimeSpan.FromDays(5.1),
             "Two items on your card are due back on 2 January. You can renew them online."));
         Add(inbox, Mail("Tom Murphy", "tom.murphy@mail.example", "Five-a-side on Thursday?", TimeSpan.FromDays(6.4),
             "Are you in for Thursday? We're one short."));
@@ -103,7 +103,7 @@ internal static class DemoMail
     private const string ClubHtml = """
         <div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2933">
           <div style="background:#0f766e;color:#fff;padding:22px 26px;border-radius:10px 10px 0 0">
-            <div style="font-size:13px;letter-spacing:1px;text-transform:uppercase;opacity:.85">Glenmore Cycling Club</div>
+            <div style="font-size:13px;letter-spacing:1px;text-transform:uppercase;opacity:.85">Glenroe Cycling Club</div>
             <div style="font-size:26px;font-weight:600;margin-top:4px">Christmas spin</div>
           </div>
           <div style="border:1px solid #d9e2ec;border-top:0;padding:22px 26px;border-radius:0 0 10px 10px">
@@ -115,7 +115,7 @@ internal static class DemoMail
               <tr><td style="padding:6px 18px 6px 0;color:#627d98">Pace</td><td style="padding:6px 0">Easy, nobody left behind</td></tr>
               <tr><td style="padding:6px 18px 6px 0;color:#627d98">Coffee</td><td style="padding:6px 0">Half-way, at the pier caf&eacute;</td></tr>
             </table>
-            <p><a href="https://glenmore-cc.example/rsvp" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px">I'll be there</a></p>
+            <p><a href="https://glenroe-cc.example/rsvp" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px">I'll be there</a></p>
             <p style="margin-bottom:0">Happy Christmas,<br>Ciara, club secretary</p>
           </div>
         </div>
