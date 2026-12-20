@@ -57,8 +57,8 @@ internal static class DemoMail
             "Hi Sam,\n\nHere are the best ones from the harbour walk. The one of the boats came out really well.\n\nAoife", attach: "harbour-walk.jpg"), MailFlags.None);
         Add(inbox, Mail("Glenroe Cycling Club", "secretary@glenroe-cc.example", "Christmas spin: Sunday 27th, 10am", TimeSpan.FromHours(5),
             "Christmas spin, Sunday 27 December, 10am from the church car park. 40 km at an easy pace, coffee stop at the half-way mark.", ClubHtml), MailFlags.None);
-        Add(inbox, Mail("Conor Walsh", "conor.walsh@mail.example", "Re: Borrowing the trailer", TimeSpan.FromHours(26),
-            "No problem at all, call over Saturday morning and it's yours for the weekend.\n\nConor"), MailFlags.Seen | MailFlags.Answered);
+        Add(inbox, Mail("Miley Byrne", "miley.byrne@mail.example", "Re: Borrowing the trailer", TimeSpan.FromHours(26),
+            "No problem at all, call over Saturday morning and it's yours for the weekend.\n\nMiley"), MailFlags.Seen | MailFlags.Answered);
         Add(inbox, Mail("Riverside Books", "orders@riverside-books.example", "Your order has shipped", TimeSpan.FromHours(30),
             "Good news: your order RB-20417 is on its way and should arrive in 2 to 3 working days."));
         Add(inbox, Mail("Niamh O'Brien", "niamh.obrien@mail.example", "Christmas dinner plans", TimeSpan.FromDays(2.2),
@@ -79,7 +79,7 @@ internal static class DemoMail
             "Here it is! The secret is a spoon of marmalade in the glaze.\n\nMary"));
 
         Add(sent, Mail("Sam Byrne", home.Email, "Borrowing the trailer", TimeSpan.FromHours(28),
-            "Hi Conor, any chance I could borrow the trailer this weekend?", to: new MailboxAddress("Conor Walsh", "conor.walsh@mail.example")));
+            "Hi Miley, any chance I could borrow the trailer this weekend?", to: new MailboxAddress("Miley Byrne", "miley.byrne@mail.example")));
         Add(sent, Mail("Sam Byrne", home.Email, "Re: Christmas dinner plans", TimeSpan.FromDays(2),
             "Put us down for dessert!", to: new MailboxAddress("Niamh O'Brien", "niamh.obrien@mail.example")));
         Add(archive, Mail("Aoife Kelly", "aoife.kelly@mail.example", "Harbour walk this Saturday?", TimeSpan.FromDays(12), "Fancy the harbour walk on Saturday if it's dry?"));
@@ -93,7 +93,7 @@ internal static class DemoMail
             "Can we move Monday's meeting to Tuesday, same time?", to: wme));
 
         // People you've written to, so "People" in the inbox has someone in it, and a couple of contacts.
-        index.AddWrittenTo(["conor.walsh@mail.example", "niamh.obrien@mail.example", "aoife.kelly@mail.example", "pat.byrne@mail.example",
+        index.AddWrittenTo(["miley.byrne@mail.example", "niamh.obrien@mail.example", "aoife.kelly@mail.example", "pat.byrne@mail.example",
             "tom.murphy@mail.example", "mary.murphy@mail.example", "lisa@harbourcafe.example", "david@lynchbuilders.example"]);
         index.SaveContact(new Contact { DisplayName = "Aoife Kelly", Emails = ["aoife.kelly@mail.example"] });
         index.SaveContact(new Contact { DisplayName = "Pat Byrne", Nickname = "Dad", Emails = ["pat.byrne@mail.example"] });
@@ -116,7 +116,7 @@ internal static class DemoMail
               <tr><td style="padding:6px 18px 6px 0;color:#627d98">Coffee</td><td style="padding:6px 0">Half-way, at the pier caf&eacute;</td></tr>
             </table>
             <p><a href="https://glenroe-cc.example/rsvp" style="display:inline-block;background:#0f766e;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px">I'll be there</a></p>
-            <p style="margin-bottom:0">Happy Christmas,<br>Ciara, club secretary</p>
+            <p style="margin-bottom:0">Happy Christmas,<br>Biddy, club secretary</p>
           </div>
         </div>
         """;
