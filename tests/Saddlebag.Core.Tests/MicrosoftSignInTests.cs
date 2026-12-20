@@ -67,3 +67,38 @@ public class MicrosoftSignInTests
         Assert.Equal("smtp.office365.com", MicrosoftAuth.SmtpHostFor(personal: false));
     }
 }
+
+public class MicrosoftAccountMatchTests
+{
+    private static readonly AccountConfig Own = new() { Email = "me@mydomain.eu", Imap = new() { Host = "mail.mydomain.eu", UserName = "me@mydomain.eu" } };
+    private static readonly AccountConfig Outlook = new() { Email = "name@outlook.com", Auth = AuthMethod.Microsoft,
+        Imap = new() { Host = "outlook.office365.com", UserName = "signin@other.io" } };
+
+    [Fact]
+    public void Never_takes_over_an_account_on_another_server()
+    {
+        // The bug of 2026-12-20: the selected account's address was taken as the one to sign in.
+        Assert.Null(MicrosoftAccounts.FindExisting([Own], "signin@other.io", "me@mydomain.eu"));
+        Assert.Null(MicrosoftAccounts.FindExisting([Own], "me@mydomain.eu", null));
+    }
+
+    [Fact]
+    public void Finds_the_Microsoft_account_by_sign_in_name_or_mailbox()
+    {
+        Assert.Same(Outlook, MicrosoftAccounts.FindExisting([Own, Outlook], "signin@other.io", null));
+        Assert.Same(Outlook, MicrosoftAccounts.FindExisting([Own, Outlook], "someone@else.com", "NAME@outlook.com"));
+    }
+
+    [Fact]
+    public void An_Outlook_account_still_on_a_password_is_picked_up_to_switch_over()
+    {
+        var old = new AccountConfig { Email = "name@hotmail.com", Imap = new() { Host = "outlook.office365.com", UserName = "name@hotmail.com" } };
+        Assert.Same(old, MicrosoftAccounts.FindExisting([Own, old], "name@hotmail.com", null));
+    }
+
+    [Fact]
+    public void A_new_sign_in_matches_nothing()
+    {
+        Assert.Null(MicrosoftAccounts.FindExisting([Own, Outlook], "new@live.com", null));
+    }
+}

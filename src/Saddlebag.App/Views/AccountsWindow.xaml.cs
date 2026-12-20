@@ -145,12 +145,10 @@ public partial class AccountsWindow : Window
 
         // The Microsoft sign-in name (which logs in to IMAP/SMTP) can be any address, e.g. a non-Microsoft one, while the
         // mailbox is name@outlook.com: that one is the account's own address, used for sending.
-        var typed = EmailBox.Text.Trim();
-        var a = again ?? AppServices.Accounts.All.FirstOrDefault(x =>
-            string.Equals(x.Email, r.Email, StringComparison.OrdinalIgnoreCase) ||
-            (typed.Contains('@') && string.Equals(x.Email, typed, StringComparison.OrdinalIgnoreCase)) ||
-            string.Equals(x.Imap?.UserName, r.Email, StringComparison.OrdinalIgnoreCase) && x.UsesMicrosoftSignIn);
-        var mailbox = a is { Email.Length: > 0 } && a.Email.Contains('@') ? a.Email : typed.Contains('@') ? typed : r.Email;
+        // The form's address only counts when it's a new account being typed in, never the account that happens to be selected.
+        var typed = _isNew && EmailBox.Text.Trim() is { } t && t.Contains('@') ? t : null;
+        var a = again ?? MicrosoftAccounts.FindExisting(AppServices.Accounts.All, r.Email, typed);
+        var mailbox = a?.Email is { } e && e.Contains('@') ? e : typed ?? r.Email;
         if (r.Personal && !IsMicrosoftDomain(mailbox[(mailbox.IndexOf('@') + 1)..].ToLowerInvariant()))
         {
             var answer = InputDialog.Ask(this, "Your Outlook address",

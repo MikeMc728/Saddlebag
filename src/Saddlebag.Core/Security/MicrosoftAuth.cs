@@ -145,3 +145,20 @@ public static class MicrosoftAuth
         "<body style='font-family:Segoe UI,sans-serif;margin:15vh auto;max-width:34em;color:#222'>" +
         $"<h2>{title}</h2><p>{text}</p></body></html>";
 }
+
+/// <summary>Which existing account a Microsoft sign-in belongs to.</summary>
+public static class MicrosoftAccounts
+{
+    /// <summary>
+    /// An account that already signs in with Microsoft or is on Microsoft's mail servers, matched by the mailbox address or
+    /// the sign-in name; null = the sign-in is for a new account. Never an account on any other server: signing in with
+    /// Microsoft must not take over, say, your own domain's account.
+    /// </summary>
+    public static Accounts.AccountConfig? FindExisting(IEnumerable<Accounts.AccountConfig> accounts, string signInName, string? mailbox) =>
+        accounts.FirstOrDefault(x =>
+            (x.UsesMicrosoftSignIn || Import.ThunderbirdImporter.IsMicrosoftHost(x.Imap?.Host ?? "")) &&
+            (Same(x.Email, mailbox) || Same(x.Email, signInName) || Same(x.Imap?.UserName, signInName)));
+
+    private static bool Same(string? a, string? b) =>
+        !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) && string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+}
