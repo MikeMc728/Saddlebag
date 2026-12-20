@@ -1,0 +1,67 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Saddlebag.Services;
+
+namespace Saddlebag.Views;
+
+public partial class MainWindow
+{
+    /// <summary>
+    /// Screenshot aid (SADDLEBAG_SHOWCASE=&lt;file.png&gt;, with SADDLEBAG_SHOWCASE_OPEN=&lt;subject&gt;): opens that message,
+    /// saves the whole window with the message in it, then closes the app. The message is drawn by WebView2, which a
+    /// window picture can't see, so its own capture is laid over the reading pane.
+    /// </summary>
+    internal async Task RunShowcaseAsync(string path)
+    {
+        try
+        {
+            WindowState = WindowState.Normal;
+            var open = Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_OPEN") ?? "";
+            for (var i = 0; i < 100 && _messages.Count == 0; i++) await Task.Delay(100);
+            var pick = _messages.FirstOrDefault(m => m.Subject.Contains(open, StringComparison.OrdinalIgnoreCase)) ?? _messages.FirstOrDefault();
+            if (pick is not null)
+            {
+                MessageList.SelectedItem = pick;
+                for (var i = 0; i < 200 && !(_shown is not null && Reader.CoreWebView2 is not null && Reader.Visibility == Visibility.Visible); i++)
+                    await Task.Delay(100);
+            }
+            await Task.Delay(2500);
+
+            var dpi = VisualTreeHelper.GetDpi(this);
+            // Windows draws its own title bar outside the picture: then only the window's contents are kept.
+            var native = Themes.Current.TitleBar == TitleBarStyle.Native && Content is FrameworkElement root;
+            var width = native ? ((FrameworkElement)Content).ActualWidth : ActualWidth;
+            var height = native ? ((FrameworkElement)Content).ActualHeight : ActualHeight;
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                var window = new RenderTargetBitmap((int)(ActualWidth * dpi.DpiScaleX), (int)(ActualHeight * dpi.DpiScaleY),
+                    dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+                window.Render(this);
+                // Windows 11 themes leave the window see-through for Mica, which a picture of the window alone shows as
+                // white: put the theme's pane colour underneath instead.
+                if (TryFindResource("PaneBrush") is Brush under) dc.DrawRectangle(under, null, new Rect(0, 0, width, height));
+                dc.DrawImage(window, new Rect(0, 0, ActualWidth, ActualHeight));
+                if (Reader.Visibility == Visibility.Visible && Reader.CoreWebView2 is not null)
+                {
+                    using var ms = new MemoryStream();
+                    await Reader.CoreWebView2.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, ms);
+                    ms.Position = 0;
+                    var page = BitmapFrame.Create(ms, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                    var at = Reader.TransformToAncestor(this).Transform(new Point(0, 0));
+                    dc.DrawImage(page, new Rect(at.X, at.Y, Reader.ActualWidth, Reader.ActualHeight));
+                }
+            }
+            var shot = new RenderTargetBitmap((int)(width * dpi.DpiScaleX), (int)(height * dpi.DpiScaleY),
+                dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            shot.Render(visual);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(shot));
+            using (var f = File.Create(path)) png.Save(f);
+        }
+        catch (Exception ex) { Log.Error("Showcase", ex); }
+        Application.Current.Shutdown();
+    }
+}

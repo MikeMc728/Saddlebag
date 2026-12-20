@@ -533,7 +533,19 @@
                                 <GridViewColumn x:Name="ColAccount" Width="120" Header="Account">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Style="{StaticResource CellText}" Text="{Binding AccountName}" FontWeight="Normal" Foreground="{StaticResource DimTextBrush}" />
+                                            <TextBlock Text="{Binding AccountName}" FontWeight="Normal">
+                                                <TextBlock.Style>
+                                                    <!-- dim, but readable on the selected row's colour -->
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                                                        <Setter Property="Foreground" Value="{StaticResource DimTextBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource SelectedTextBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>

@@ -107,6 +107,10 @@ switch (cmd)
             Console.WriteLine($"{a.Name,-14} {a.Email,-32} imap:{(creds.Get(CredentialStore.ImapKey(a.Id)) is null ? "no password" : "ok")}  {a.Imap?.Host}");
         break;
 
+    case "demo-seed":
+        // demo-seed : made-up mail for screenshots, into the (empty, throwaway) SADDLEBAG_DATA folder.
+        DemoMail.Seed(accounts, blobs, index);
+        break;
     case "ms-smtp-try":
     {
         // ms-smtp-try <account> : with the account's Microsoft token, try logging in to sending servers under each name

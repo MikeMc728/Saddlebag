@@ -106,6 +106,8 @@ public partial class App : Application
         // (screen-capture tools can't see windows that draw their own title bar).
         if (Environment.GetEnvironmentVariable("SADDLEBAG_SNAPSHOT") is { Length: > 0 } shot)
             _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(5000); Snapshot(main, shot); });
+        if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE") is { Length: > 0 } showcase)
+            _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(2000); await main.RunShowcaseAsync(showcase); });
         if (Environment.GetEnvironmentVariable("SADDLEBAG_SELFTEST") is { Length: > 0 } selfTest)
             _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(3000); await ComposeWindow.RunSelfTestAsync(selfTest); });
         if (Environment.GetEnvironmentVariable("SADDLEBAG_TOOLSTEST") is { Length: > 0 } toolsTest)

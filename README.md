@@ -3,6 +3,10 @@
 A mail client for Windows 10 and 11 (C#, WPF, .NET 10), written to replace Thunderbird for one household.
 It's a personal project shared as is: it works well for its author, but it has had few users, and there's no promise of support.
 
+![Saddlebag in its Mac-style theme: folders on the left, the message list and an open message below it](docs/screenshots/mac.png)
+
+<sub>Screenshots show made-up demo mail.</sub>
+
 ## Install
 
 Download `Saddlebag-Setup-<version>.msi` from [Releases](https://github.com/MikeMc728/Saddlebag/releases) and run it.
@@ -31,7 +35,31 @@ folder as well to remove everything.
 - **Thunderbird import**: accounts, saved passwords, address books, remembered addresses and filters.
 - **Moving to a new address**: a checklist of everyone who writes to your old address, so you know whom to tell.
 - **Backups**: a daily zip of your accounts (without passwords), settings, rules and contacts, to a folder you choose.
-- **Looks**: Windows-style and Mac-style themes, light and dark.
+- **Looks**: 12 themes, from Windows 2000 to Windows 11 and Mac-style (see below).
+
+## Themes
+
+Pick one in Settings, which offers to restart Saddlebag to apply it. The Windows 11 themes also let you pick an accent
+colour, or follow the one set in Windows.
+
+| | |
+| --- | --- |
+| ![Mac-style dark](docs/screenshots/mac-dark.png) **Mac-style (dark)** | ![Windows 11 dark](docs/screenshots/dark.png) **Windows 11 dark** (the default) |
+| ![Windows 11 light](docs/screenshots/light.png) **Windows 11 light** | ![Windows 10](docs/screenshots/win10.png) **Windows 10** |
+| ![Windows 7](docs/screenshots/win7.png) **Windows 7** | ![Windows XP](docs/screenshots/xp.png) **Windows XP (blue)** |
+| ![Windows 2000](docs/screenshots/win2000.png) **Windows 2000** | ![Mac-style light](docs/screenshots/mac.png) **Mac-style (light)** |
+
+Also: Windows 11 following Windows' own light or dark setting, Windows 8, and Windows XP in olive green and silver.
+The Mac-style themes use the [Inter](https://rsms.me/inter/) font, as Apple's own font may not be used outside Apple's platforms.
+
+## Status and support
+
+Saddlebag is a hobby project, built for one household and shared in case it's useful to someone else.
+
+- It's young: expect rough edges, and keep your mail on the server (IMAP) rather than only in Saddlebag.
+- Bug reports are welcome as [issues](https://github.com/MikeMc728/Saddlebag/issues), but there's no promise of a fix or a reply.
+- Found a security problem? Please don't open an issue: see [SECURITY.md](SECURITY.md).
+- It comes with no warranty (see the [licence](LICENSE)).
 
 ## Your data
 
@@ -69,6 +97,15 @@ dotnet run --project src/Saddlebag.App
 
 `tools/Saddlebag.Cli` is a command-line tool for testing and troubleshooting (`accounts`, `test <account>`, `sync`,
 `folders`, `search`, `tb-analyze`, …). It never prints passwords.
+
+The screenshots come from a throwaway data folder filled with made-up mail. To make them again:
+
+```powershell
+$env:SADDLEBAG_DATA = "$env:TEMP\saddlebag-demo"   # an empty folder; your own data is never touched
+dotnet run --project tools/Saddlebag.Cli -- demo-seed
+# then start the app with SADDLEBAG_SHOWCASE=<file.png> (and SADDLEBAG_SHOWCASE_OPEN=<subject>):
+# it opens that message, saves a picture of the window and closes.
+```
 
 ### Microsoft sign-in in your own build
 

@@ -29,6 +29,10 @@ public static class ThemedChrome
             var style = new Style(t);
             style.Setters.Add(new Setter(Control.TemplateProperty, template));
             style.Setters.Add(new Setter(WindowChrome.WindowChromeProperty, chrome));
+            // This style stands in for Fluent's own window style, which is where the text colour came from: without it,
+            // text with no colour of its own (list and message headings) was black, unreadable in Mac-style dark.
+            if (theme.Base == "Fluent")
+                style.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("TextFillColorPrimaryBrush")));
             app.Resources[t] = style;
         }
     }
