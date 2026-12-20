@@ -3,7 +3,7 @@
 A mail client for Windows 10 and 11 (C#, WPF, .NET 10), written to replace Thunderbird for one household.
 It's a personal project shared as is: it works well for its author, but it has had few users, and there's no promise of support.
 
-![Saddlebag in its Mac-style theme: folders on the left, the message list and an open message below it](docs/screenshots/mac.png)
+![Saddlebag in its Mac-style theme: folders on the left, the message list in the middle and an open message on the right](docs/screenshots/mac.png)
 
 <sub>Screenshots show made-up demo mail.</sub>
 

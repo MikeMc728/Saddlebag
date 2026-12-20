@@ -1,5 +1,6 @@
 <Window x:Class="Saddlebag.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:conv="clr-namespace:Saddlebag.Converters"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:Saddlebag.ViewModels"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
@@ -7,6 +8,7 @@
         Width="1500" Height="900" MinWidth="900" MinHeight="500">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <conv:RowDimBrushConverter x:Key="RowDim" />
 
         <Style x:Key="CellText" TargetType="TextBlock">
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -115,17 +117,17 @@
                     <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" Visibility="{Binding IsUnread, Converter={StaticResource BoolToVis}}" />
                 </Border>
                 <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                    <Run Text="{Binding Correspondent, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding ThreadCountText, Mode=OneWay}" Foreground="{StaticResource DimTextBrush}" FontWeight="Normal" />
+                    <Run Text="{Binding Correspondent, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding ThreadCountText, Mode=OneWay}" Foreground="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}, Converter={StaticResource RowDim}}" FontWeight="Normal" />
                 </TextBlock>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
                     <TextBlock Text="&#xE7BA;" Style="{StaticResource CellIcon}" Margin="0,0,6,0" Foreground="{DynamicResource ErrorBrush}" FontWeight="Normal"
                                Visibility="{Binding IsBounced, Converter={StaticResource BoolToVis}}" ToolTip="Not delivered to everyone: open it to see why" />
-                    <TextBlock Text="&#xE723;" Style="{StaticResource CellIcon}" Margin="0,0,8,0" Foreground="{StaticResource DimTextBrush}"
+                    <TextBlock Text="&#xE723;" Style="{StaticResource CellIcon}" Margin="0,0,8,0" Foreground="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}, Converter={StaticResource RowDim}}"
                                Visibility="{Binding HasAttachments, Converter={StaticResource BoolToVis}}" ToolTip="Has attachments" />
-                    <TextBlock Text="{Binding DateText}" Foreground="{StaticResource DimTextBrush}" FontWeight="Normal" ToolTip="{Binding FullDate}" />
+                    <TextBlock Text="{Binding DateText}" Foreground="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}, Converter={StaticResource RowDim}}" FontWeight="Normal" ToolTip="{Binding FullDate}" />
                 </StackPanel>
                 <TextBlock Grid.Row="1" Grid.Column="1" TextTrimming="CharacterEllipsis" Margin="0,2,0,0">
-                    <Run Text="{Binding Subject, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Preview, Mode=OneWay}" Foreground="{StaticResource DimTextBrush}" FontWeight="Normal" />
+                    <Run Text="{Binding Subject, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Preview, Mode=OneWay}" Foreground="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}, Converter={StaticResource RowDim}}" FontWeight="Normal" />
                 </TextBlock>
                 <Border Grid.Row="1" Grid.Column="2" HorizontalAlignment="Right" Background="Transparent" Width="22" Height="20" Cursor="Hand"
                         ToolTip="Flag" MouseLeftButtonUp="FlagCell_Click" Margin="0,2,-4,0">

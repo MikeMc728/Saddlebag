@@ -53,50 +53,53 @@ internal static class DemoMail
             return m;
         }
 
-        Add(inbox, Mail("Aoife Kelly", "aoife.kelly@mail.example", "Photos from Saturday", TimeSpan.FromHours(2),
-            "Hi Sam,\n\nHere are the best ones from the harbour walk. The one of the boats came out really well.\n\nAoife", attach: "harbour-walk.jpg"), MailFlags.None);
+        // The people of Glenroe (the RTE series), on made-up .example addresses.
+        Add(inbox, Mail("Teasy McDaid", "teasy@mcdaids.example", "Quiz night in McDaid's, Friday", TimeSpan.FromHours(2),
+            "Teams of four, twenty euro a table, all in aid of the Christmas lights. Miley says he's bringing Dinny, God help us.\n\nTeasy"), MailFlags.None);
         Add(inbox, Mail("Glenroe Cycling Club", "secretary@glenroe-cc.example", "Christmas spin: Sunday 27th, 10am", TimeSpan.FromHours(5),
             "Christmas spin, Sunday 27 December, 10am from the church car park. 40 km at an easy pace, coffee stop at the half-way mark.", ClubHtml), MailFlags.None);
-        Add(inbox, Mail("Miley Byrne", "miley.byrne@mail.example", "Re: Borrowing the trailer", TimeSpan.FromHours(26),
-            "No problem at all, call over Saturday morning and it's yours for the weekend.\n\nMiley"), MailFlags.Seen | MailFlags.Answered);
-        Add(inbox, Mail("Riverside Books", "orders@riverside-books.example", "Your order has shipped", TimeSpan.FromHours(30),
-            "Good news: your order RB-20417 is on its way and should arrive in 2 to 3 working days."));
-        Add(inbox, Mail("Niamh O'Brien", "niamh.obrien@mail.example", "Christmas dinner plans", TimeSpan.FromDays(2.2),
-            "Hi all,\n\nWe're doing dinner at ours this year. Can everyone bring one thing? I've put a list together, reply with what you'll take.\n\nNiamh"), MailFlags.Seen | MailFlags.Flagged);
+        Add(inbox, Mail("Miley Byrne", "miley.byrne@mail.example", "Re: Borrowing the sheep trailer", TimeSpan.FromHours(26),
+            "No bother. Call over Saturday morning and it's yours for the weekend. Mind the tailgate, it sticks.\n\nMiley"), MailFlags.Seen | MailFlags.Answered);
+        Add(inbox, Mail("Glenroe Co-op", "orders@glenroe-coop.example", "Your order is ready for collection", TimeSpan.FromHours(30),
+            "Your order of 10 bags of sheep nuts is ready for collection at the yard, Monday to Saturday, 9 to 5."));
+        Add(inbox, Mail("Mary McDermott-Moran", "mary.moran@mail.example", "Christmas dinner plans", TimeSpan.FromDays(2.2),
+            "We're doing dinner at ours this year, and Dick is carving. Can everyone bring one thing? Reply with what you'll take.\n\nMary"), MailFlags.Seen | MailFlags.Flagged);
         Add(inbox, Mail("Brightwater Energy", "bills@brightwater-energy.example", "Your December bill is ready", TimeSpan.FromDays(2.8),
-            "Your bill for 1 to 30 November is ready to view in your account. Amount due: €84.12, paid by direct debit on 14 December.", attach: "bill-november.pdf"));
-        Add(inbox, Mail("Hillside Vets", "reception@hillside-vets.example", "Reminder: Bran's booster is due", TimeSpan.FromDays(3.5),
-            "Bran is due his yearly booster this month. Reply to this email or ring us to book a time."));
-        Add(inbox, Mail("Pat Byrne", "pat.byrne@mail.example", "Old photos from the attic", TimeSpan.FromDays(4.3),
-            "Found a box of these when clearing out. Some of you as a small lad on the bike!\n\nDad", attach: "attic-photos.jpg"), MailFlags.Seen | MailFlags.Flagged);
+            "Your bill for 1 to 30 November is ready to view in your account. Amount due: 84.12 euro, paid by direct debit on 14 December.", attach: "bill-november.pdf"));
+        Add(inbox, Mail("Glenroe Veterinary", "reception@glenroe-vets.example", "Reminder: the ewes are due their dosing", TimeSpan.FromDays(3.5),
+            "Just a reminder that the ewes are due their winter dosing. Reply to this email or ring us to book a visit."));
+        Add(inbox, Mail("Dick Moran", "dick.moran@moran-solicitors.example", "Re: The boundary at the top field", TimeSpan.FromDays(4.3),
+            "Sam,\n\nI've looked at the folio. The boundary runs along the ditch, not the fence, so the strip is yours. Map attached.\n\nRegards,\nDick Moran\nSolicitor", attach: "boundary-map.pdf"), MailFlags.Seen | MailFlags.Flagged);
         Add(inbox, Mail("Glenroe Library", "noreply@glenroe-library.example", "Books due back on 2 January", TimeSpan.FromDays(5.1),
             "Two items on your card are due back on 2 January. You can renew them online."));
-        Add(inbox, Mail("Tom Murphy", "tom.murphy@mail.example", "Five-a-side on Thursday?", TimeSpan.FromDays(6.4),
-            "Are you in for Thursday? We're one short."));
-        Add(inbox, Mail("Coastal Kayak Hire", "hello@coastal-kayak.example", "Gift vouchers for Christmas", TimeSpan.FromDays(7.6),
-            "Give the gift of a morning on the water. Vouchers from €40, valid for a year."));
-        Add(inbox, Mail("Mary Murphy", "mary.murphy@mail.example", "The recipe you asked for", TimeSpan.FromDays(9.2),
-            "Here it is! The secret is a spoon of marmalade in the glaze.\n\nMary"));
+        Add(inbox, Mail("Dinny Byrne", "dinny.byrne@mail.example", "A business opportunity (strictly between ourselves)", TimeSpan.FromDays(6.4),
+            "Sam, a once-in-a-lifetime chance has come my way and I'm letting you in on it, being family. Say nothing to Miley.\n\nDinny"));
+        Add(inbox, Mail("Fr Tim Devereux", "newsletter@glenroe-parish.example", "Parish newsletter: Christmas Masses", TimeSpan.FromDays(7.6),
+            "Christmas Masses: Christmas Eve at 6pm and midnight, Christmas Day at 10am. The choir thanks everyone who came to the carol service."));
+        Add(inbox, Mail("Glenroe Mart", "sales@glenroe-mart.example", "Sheep sale this Thursday", TimeSpan.FromDays(9.2),
+            "Our last sheep sale of the year is this Thursday at 11am. Entries close Wednesday at 5pm."));
 
-        Add(sent, Mail("Sam Byrne", home.Email, "Borrowing the trailer", TimeSpan.FromHours(28),
-            "Hi Miley, any chance I could borrow the trailer this weekend?", to: new MailboxAddress("Miley Byrne", "miley.byrne@mail.example")));
+        Add(sent, Mail("Sam Byrne", home.Email, "Borrowing the sheep trailer", TimeSpan.FromHours(28),
+            "Hi Miley, any chance I could borrow the sheep trailer this weekend?", to: new MailboxAddress("Miley Byrne", "miley.byrne@mail.example")));
         Add(sent, Mail("Sam Byrne", home.Email, "Re: Christmas dinner plans", TimeSpan.FromDays(2),
-            "Put us down for dessert!", to: new MailboxAddress("Niamh O'Brien", "niamh.obrien@mail.example")));
-        Add(archive, Mail("Aoife Kelly", "aoife.kelly@mail.example", "Harbour walk this Saturday?", TimeSpan.FromDays(12), "Fancy the harbour walk on Saturday if it's dry?"));
-        Add(receipts, Mail("Riverside Books", "orders@riverside-books.example", "Thanks for your order RB-20417", TimeSpan.FromDays(3), "Thanks for your order. We'll email you when it ships."));
+            "Put us down for dessert!", to: new MailboxAddress("Mary McDermott-Moran", "mary.moran@mail.example")));
+        Add(archive, Mail("Biddy Byrne", "biddy.byrne@mail.example", "Walk up the hill on Saturday?", TimeSpan.FromDays(12), "Fancy a walk up the hill on Saturday if it's dry?"));
+        Add(receipts, Mail("Glenroe Co-op", "orders@glenroe-coop.example", "Thanks for your order", TimeSpan.FromDays(3), "Thanks for your order. We'll email you when it's ready to collect."));
 
         var wme = new MailboxAddress("Sam Byrne", work.Email);
-        Add(winbox, Mail("Lisa Grant", "lisa@harbourcafe.example", "Logo drafts: v3 looks great", TimeSpan.FromHours(4),
+        Add(winbox, Mail("Stephen Brennan", "stephen@brennans.example", "Logo drafts: v3 looks great", TimeSpan.FromHours(4),
             "Love the third one. Could we try it in the darker green?", to: wme), MailFlags.None);
-        Add(winbox, Mail("Accounts", "accounts@harbourcafe.example", "Invoice 2026-118 paid", TimeSpan.FromDays(1.5), "Payment sent today. Thanks!", to: wme));
-        Add(winbox, Mail("David Lynch", "david@lynchbuilders.example", "Meeting moved to Tuesday", TimeSpan.FromDays(3.2),
+        Add(winbox, Mail("Teasy McDaid", "teasy@mcdaids.example", "Re: Menu boards for McDaid's", TimeSpan.FromDays(1.5),
+            "They're up on the wall and they look only massive. Invoice paid today.", to: wme));
+        Add(winbox, Mail("Stephen Brennan", "stephen@brennans.example", "Meeting moved to Tuesday", TimeSpan.FromDays(3.2),
             "Can we move Monday's meeting to Tuesday, same time?", to: wme));
 
-        // People you've written to, so "People" in the inbox has someone in it, and a couple of contacts.
-        index.AddWrittenTo(["miley.byrne@mail.example", "niamh.obrien@mail.example", "aoife.kelly@mail.example", "pat.byrne@mail.example",
-            "tom.murphy@mail.example", "mary.murphy@mail.example", "lisa@harbourcafe.example", "david@lynchbuilders.example"]);
-        index.SaveContact(new Contact { DisplayName = "Aoife Kelly", Emails = ["aoife.kelly@mail.example"] });
-        index.SaveContact(new Contact { DisplayName = "Pat Byrne", Nickname = "Dad", Emails = ["pat.byrne@mail.example"] });
+        // People you've written to, so "People" in the inbox has them (newsletters, the mart and the parish stay in "Other").
+        index.AddWrittenTo(["miley.byrne@mail.example", "biddy.byrne@mail.example", "mary.moran@mail.example", "dick.moran@moran-solicitors.example",
+            "dinny.byrne@mail.example", "teasy@mcdaids.example", "stephen@brennans.example"]);
+        index.SaveContact(new Contact { DisplayName = "Biddy Byrne", Emails = ["biddy.byrne@mail.example"] });
+        index.SaveContact(new Contact { DisplayName = "Miley Byrne", Emails = ["miley.byrne@mail.example"] });
+        index.SaveContact(new Contact { DisplayName = "Dinny Byrne", Emails = ["dinny.byrne@mail.example"] });
         Console.WriteLine($"Demo mail written to {AppPaths.DataRoot}: 2 accounts, {uid - 1} messages.");
     }
 
