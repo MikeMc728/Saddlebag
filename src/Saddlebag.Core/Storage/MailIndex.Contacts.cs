@@ -196,7 +196,7 @@ public sealed partial class MailIndex
         public int Received { get; set; }
         public long Last { get; set; }
 
-        /// <summary>The address starts with it, or a word of the name or nickname does ("mc" finds "Michael McCarthy").</summary>
+        /// <summary>The address starts with it, or a word of the name or nickname does ("mur" finds "Mary Murphy").</summary>
         public bool Matches(string prefix) =>
             Email.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
             Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||

@@ -19,6 +19,9 @@ folder as well to remove everything.
 
 - **IMAP accounts**: any provider with IMAP and SMTP. Background sync, plus IMAP IDLE so new mail arrives within seconds.
   - **Outlook.com, Hotmail and Microsoft 365**: "Sign in with Microsoft" in your browser. No password is stored.
+    Microsoft has turned off sending through apps other than its own for some personal Outlook.com accounts. On those,
+    mail comes in but sending is refused ("535 Authentication unsuccessful"). Leave the sending server blank to make
+    the account receive-only; replies then go from another of your accounts.
   - **Gmail**: needs an [app password](https://myaccount.google.com/apppasswords), which requires 2-Step Verification on the Google account.
 - **Reading safely**: mail is shown in a locked-down WebView2 with scripts off. Remote images (and the trackers in them) stay blocked until you allow them, per message or per sender.
 - **Phishing warnings**: a bar on mail whose sender fails its domain's checks, or whose links lead somewhere other than they say.
