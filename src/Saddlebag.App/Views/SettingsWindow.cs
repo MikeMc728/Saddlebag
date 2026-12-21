@@ -240,17 +240,31 @@ public sealed class SettingsWindow : Window
                                    "and only installs a download that carries the project's signature."));
             var check = new Button { Content = "Check for updates now", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 4, 0, 0) };
             var result = new TextBlock { Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+            Button? go = null;
             check.Click += async (_, _) =>
             {
                 check.IsEnabled = false;
+                // Checking again replaces the last answer's button instead of adding another.
+                if (go is not null) { ((StackPanel)result.Parent).Children.Remove(go); go = null; }
                 result.Text = "Checking…";
                 var found = await _main.CheckForUpdateAsync();
                 result.Text = found is null ? "You have the newest version (or GitHub can't be reached right now)." : $"Version {found.Version} is available.";
                 if (found is not null)
                 {
-                    var go = new Button { Content = $"Update to {found.Version} and restart", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                    go = new Button { Content = $"Update to {found.Version} and restart", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
                     go.SetResourceReference(StyleProperty, "AccentButtonStyle");
-                    go.Click += async (_, _) => await _main.InstallUpdateAsync();
+                    go.Click += async (s, _) =>
+                    {
+                        // Downloading takes a while: one click is enough.
+                        ((Button)s).IsEnabled = false;
+                        check.IsEnabled = false;
+                        ((Button)s).Content = "Updating…";
+                        await _main.InstallUpdateAsync();
+                        // Still here: it didn't go ahead (the reason is in the status bar).
+                        ((Button)s).IsEnabled = true;
+                        check.IsEnabled = true;
+                        ((Button)s).Content = $"Update to {found.Version} and restart";
+                    };
                     ((StackPanel)result.Parent).Children.Add(go);
                 }
                 check.IsEnabled = true;

@@ -13,6 +13,8 @@ public partial class MainWindow
     private Saddlebag.Core.Updates.ReleaseInfo? _update;
     private string? _updateNotified;
     private DateTime _lastUpdateCheck = DateTime.MinValue;
+    /// <summary>An update is downloading or installing: the corner button and Settings' one must not start a second.</summary>
+    private bool _installing;
 
     private void StartUpdateChecks()
     {
@@ -67,7 +69,7 @@ public partial class MainWindow
 
     public async Task InstallUpdateAsync()
     {
-        if (_update is null) return;
+        if (_update is null || _installing) return;
         if (Application.Current.Windows.OfType<ComposeWindow>().Any())
         {
             MessageBox.Show(this, "Saddlebag restarts to update. Send, save or close the messages you're writing first, then click Update again.",
@@ -75,6 +77,7 @@ public partial class MainWindow
             return;
         }
 
+        _installing = true;
         UpdateButton.IsEnabled = false;
         try
         {
@@ -96,6 +99,7 @@ public partial class MainWindow
             Log.Error("Update", ex);
             StatusText.Text = "Couldn't update: " + ex.Message;
             UpdateButton.IsEnabled = true;
+            _installing = false;
         }
     }
 }
