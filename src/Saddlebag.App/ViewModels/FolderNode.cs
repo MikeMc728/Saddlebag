@@ -64,6 +64,13 @@ public sealed class FolderNode : Observable
     public string Status { get => _status; set => Set(ref _status, value); }
     public bool StatusIsError { get => _statusIsError; set => Set(ref _statusIsError, value); }
 
+    private string _quota = "", _quotaTip = "";
+    private bool _quotaIsError;
+    /// <summary>"Mailbox 92% full" on an account nearly out of space; "" otherwise.</summary>
+    public string Quota { get => _quota; set => Set(ref _quota, value); }
+    public bool QuotaIsError { get => _quotaIsError; set => Set(ref _quotaIsError, value); }
+    public string QuotaTip { get => _quotaTip; set => Set(ref _quotaTip, value); }
+
     public override string ToString() => Name;
 
     public IEnumerable<FolderNode> SelfAndDescendants()

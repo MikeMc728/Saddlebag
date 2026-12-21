@@ -103,6 +103,7 @@ public partial class MainWindow : Window
         AppServices.Sync.FoldersChanged += _ => Dispatcher.BeginInvoke(() => { _refreshTimer.Stop(); _refreshTimer.Start(); });
         AppServices.Sync.StatusChanged += s => Dispatcher.BeginInvoke(() => OnStatus(s));
         AppServices.Sync.NewMail += (a, ids) => Dispatcher.BeginInvoke(() => OnNewMail(a, ids));
+        AppServices.Sync.QuotaChanged += (id, q) => Dispatcher.BeginInvoke(() => OnQuota(id, q));
         AppServices.Accounts.Changed += (_, _) => Dispatcher.BeginInvoke(() => { BuildTree(); RefreshAll(); });
         AppServices.Problem += what => Dispatcher.BeginInvoke(() => StatusText.Text = what + ".");
 
@@ -407,6 +408,7 @@ public partial class MainWindow : Window
             node.IsExpanded = firstBuild || expanded.Contains(NodeKey(node));
             foreach (var d in node.SelfAndDescendants().Skip(1)) d.IsExpanded = expanded.Contains(NodeKey(d));
             if (_statuses.TryGetValue(account.Id, out var st)) { node.Status = st.Text; node.StatusIsError = st.Error; }
+            if (AppServices.Sync.QuotaOf(account.Id) is { } quota) ShowQuota(node, quota);
             _roots.Add(node);
         }
         AddSavedSearchNodes(expanded, firstBuild);

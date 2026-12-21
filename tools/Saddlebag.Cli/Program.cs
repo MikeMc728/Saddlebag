@@ -132,6 +132,25 @@ switch (cmd)
         }
         break;
     }
+    case "quota":
+    {
+        // quota [account] : how full each mailbox is, as its server reports it (IMAP QUOTA)
+        var targets = rest.Length > 0 ? [FindAccount(rest[0])] : accounts.All.Where(x => x.Enabled && x.Kind == AccountKind.Imap).ToList();
+        foreach (var a in targets)
+        {
+            try
+            {
+                using var client = await ImapConnector.ConnectImapAsync(a, creds, CancellationToken.None);
+                if (!client.Capabilities.Contains(MailKit.Net.Imap.ImapCapability.Quota)) { Console.WriteLine($"{a.Name,-18} server doesn't report mailbox size"); continue; }
+                var q = await client.Inbox.GetQuotaAsync();
+                var mq = Saddlebag.Core.Sync.MailboxQuota.FromKilobytes((long?)q.CurrentStorageSize, (long?)q.StorageLimit);
+                Console.WriteLine($"{a.Name,-18} {(mq is null ? "no limit" : mq.Describe())}{(mq?.Warning is { Length: > 0 } w ? "   <- " + w : "")}");
+                await client.DisconnectAsync(true);
+            }
+            catch (Exception ex) { Console.WriteLine($"{a.Name,-18} FAIL: {ex.Message.Split('\n')[0]}"); }
+        }
+        break;
+    }
     case "test":
     {
         var a = FindAccount(rest.FirstOrDefault());

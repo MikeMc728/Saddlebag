@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net.NetworkInformation;
 using MailKit;
 using MailKit.Net.Imap;
 using Saddlebag.Core.Accounts;
@@ -28,6 +29,14 @@ public sealed class SyncService : IDisposable
     public event Action<AccountStatus>? StatusChanged;
     /// <summary>New messages arrived in an inbox (location ids).</summary>
     public event Action<AccountConfig, IReadOnlyList<long>>? NewMail;
+    /// <summary>An account's mailbox size, read on each full sync (only for servers that report it).</summary>
+    public event Action<string, MailboxQuota>? QuotaChanged;
+
+    private readonly ConcurrentDictionary<string, MailboxQuota> _quotas = new();
+    public MailboxQuota? QuotaOf(string accountId) => _quotas.GetValueOrDefault(accountId);
+
+    /// <summary>A dropped connection shows "Reconnecting…" this long before it counts as a problem.</summary>
+    public static readonly TimeSpan ReconnectGrace = TimeSpan.FromMinutes(3);
 
     /// <summary>Runs inbox rules on new mail when they don't run on the server (set by the app).</summary>
     public Rules.RulesService? Rules { get; set; }
@@ -46,6 +55,17 @@ public sealed class SyncService : IDisposable
         _blobs = blobs;
         _index = index;
         _accounts.Changed += (_, _) => Reconcile();
+        NetworkChange.NetworkAvailabilityChanged += OnNetworkAvailability;
+    }
+
+    /// <summary>Back online (woke from sleep, cable back in): retry now instead of waiting out the backoff.</summary>
+    private void OnNetworkAvailability(object? sender, NetworkAvailabilityEventArgs e)
+    {
+        if (!e.IsAvailable) return;
+        _ = Task.Delay(TimeSpan.FromSeconds(3)).ContinueWith(_ =>
+        {
+            foreach (var w in _workers.Values) w.NetworkBack();
+        });
     }
 
     public void Start() => Reconcile();
@@ -68,6 +88,7 @@ public sealed class SyncService : IDisposable
 
     public void Dispose()
     {
+        NetworkChange.NetworkAvailabilityChanged -= OnNetworkAvailability;
         _cts.Cancel();
         foreach (var w in _workers.Values) w.Dispose();
         _workers.Clear();
@@ -79,6 +100,8 @@ public sealed class SyncService : IDisposable
         private readonly string _accountId;
         private readonly CancellationTokenSource _cts;
         private readonly SemaphoreSlim _signal = new(0);
+        private readonly SemaphoreSlim _idleWake = new(0);
+        private volatile bool _failing;
         private readonly ConcurrentQueue<string?> _requests = new();
         private DateTime _lastFull = DateTime.MinValue;
         private readonly HashSet<string> _logged = new();
@@ -100,6 +123,13 @@ public sealed class SyncService : IDisposable
             _signal.Release();
         }
 
+        /// <summary>The network came back: a failing sync retries now, and IDLE reconnects.</summary>
+        public void NetworkBack()
+        {
+            if (_failing) Kick(null);
+            _idleWake.Release();
+        }
+
         private void Status(string text, bool busy = false, bool error = false) =>
             _svc.StatusChanged?.Invoke(new AccountStatus(_accountId, text, busy, error));
 
@@ -112,6 +142,8 @@ public sealed class SyncService : IDisposable
         private async Task SyncLoop(CancellationToken ct)
         {
             var failures = 0;
+            DateTime? failingSince = null;
+            var reported = false;
             while (!ct.IsCancellationRequested)
             {
                 var account = Account;
@@ -165,6 +197,14 @@ public sealed class SyncService : IDisposable
 
                     if (failures > 0) _svc.Info?.Invoke($"{account}: syncing again after {failures} failed tries");
                     failures = 0;
+                    failingSince = null;
+                    reported = false;
+                    _failing = false;
+                    if (syncer.Quota is { } quota)
+                    {
+                        _svc._quotas[account.Id] = quota;
+                        _svc.QuotaChanged?.Invoke(account.Id, quota);
+                    }
                     Status($"Up to date · {DateTime.Now:HH:mm}");
                     _svc.FoldersChanged?.Invoke([]);
                     if (result.NewInboxLocationIds.Count > 0)
@@ -185,9 +225,22 @@ public sealed class SyncService : IDisposable
                 }
                 catch (Exception ex)
                 {
-                    // The first of a run; the rest are the same outage.
-                    if (++failures == 1) _svc.Error?.Invoke($"{account}: Sync", ex);
-                    Status($"Error: {ex.Message}", error: true);
+                    failures++;
+                    _failing = true;
+                    failingSince ??= DateTime.UtcNow;
+                    var dropped = NetworkErrors.IsTransient(ex);
+                    if (dropped && DateTime.UtcNow - failingSince < ReconnectGrace)
+                    {
+                        // A line drop or the PC waking up: usually back within seconds, so no alarm (and no stack trace) yet.
+                        if (failures == 1) _svc.Info?.Invoke($"{account}: connection lost ({ex.Message}), reconnecting");
+                        Status("Reconnecting…");
+                    }
+                    else
+                    {
+                        // Logged once per outage; the rest are the same outage.
+                        if (!reported) { reported = true; _svc.Error?.Invoke($"{account}: Sync", ex); }
+                        Status(dropped ? $"Can't reach the server since {failingSince.Value.ToLocalTime():HH:mm}" : $"Error: {ex.Message}", error: true);
+                    }
                 }
             }
         }
@@ -234,7 +287,8 @@ public sealed class SyncService : IDisposable
                 catch (MissingPasswordException) { delay = TimeSpan.FromMinutes(1); }
                 catch (Exception) { /* network blip: retry with backoff */ }
 
-                try { await Task.Delay(delay, ct); } catch (OperationCanceledException) { return; }
+                try { await _idleWake.WaitAsync(delay, ct); } catch (OperationCanceledException) { return; }
+                while (_idleWake.CurrentCount > 0) _idleWake.Wait(0);
                 delay = TimeSpan.FromSeconds(Math.Min(300, delay.TotalSeconds * 2));
             }
         }

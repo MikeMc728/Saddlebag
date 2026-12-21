@@ -45,6 +45,7 @@ public sealed class ImapSyncer
     public async Task<SyncResult> SyncAsync(IProgress<SyncProgress>? progress, CancellationToken ct)
     {
         using var client = await ImapConnector.ConnectImapAsync(_account, _creds, ct);
+        Quota = await ReadQuotaAsync(client, ct);
         var folders = await SyncFolderListAsync(client, ct);
 
         int added = 0, removed = 0;
@@ -76,6 +77,24 @@ public sealed class ImapSyncer
 
         await client.DisconnectAsync(true, ct);
         return new SyncResult(added, removed, newInbox);
+    }
+
+    /// <summary>How full the mailbox is, read during the last full sync (null: the server doesn't say).</summary>
+    public MailboxQuota? Quota { get; private set; }
+
+    private async Task<MailboxQuota?> ReadQuotaAsync(ImapClient client, CancellationToken ct)
+    {
+        if (!client.Capabilities.Contains(ImapCapability.Quota)) return null;
+        try
+        {
+            var q = await client.Inbox.GetQuotaAsync(ct);
+            return MailboxQuota.FromKilobytes((long?)q.CurrentStorageSize, (long?)q.StorageLimit);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && client.IsConnected)
+        {
+            Error?.Invoke("Mailbox size", ex);
+            return null;
+        }
     }
 
     /// <summary>Sync only the given folder (used after IDLE says something changed).</summary>

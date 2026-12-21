@@ -1,5 +1,7 @@
 # Saddlebag
 
+[![Build and test](https://github.com/MikeMc728/Saddlebag/actions/workflows/build.yml/badge.svg)](https://github.com/MikeMc728/Saddlebag/actions/workflows/build.yml)
+
 A mail client for Windows 10 and 11 (C#, WPF, .NET 10), written to replace Thunderbird in my household.
 It's a personal project shared as is: it works well for its author, but it has had few users, and there's no promise of support.
 
@@ -22,6 +24,7 @@ folder as well to remove everything.
 ## What it does
 
 - **IMAP accounts**: any provider with IMAP and SMTP. Background sync, plus IMAP IDLE so new mail arrives within seconds.
+  A dropped connection reconnects quietly, and a mailbox that's 90% full gets a warning before new mail starts bouncing.
   - **Outlook.com, Hotmail and Microsoft 365**: "Sign in with Microsoft" in your browser. No password is stored.
     Microsoft has turned off sending through apps other than its own for some personal Outlook.com accounts. On those,
     mail comes in but sending is refused ("535 Authentication unsuccessful"). Leave the sending server blank to make

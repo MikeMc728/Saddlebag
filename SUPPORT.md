@@ -30,6 +30,15 @@ Passwords are encrypted for your Windows user on your PC, so they can't be copie
 and set up the accounts again; mail on the server (IMAP) comes back by itself. See
 [Your data](README.md#your-data) for what's stored where.
 
+**"Reconnecting…" under an account**
+The connection dropped (the internet went down, or the PC woke from sleep). Saddlebag retries by itself and usually
+gets back within seconds. If it can't reach the server for a few minutes, the line turns red and says since when.
+
+**"Mailbox 90% full" under an account**
+The server says the mailbox is nearly out of space; hover over the line for the figures. Once it's full, new mail
+bounces back to the people sending it. Delete or archive old mail with big attachments, or ask your provider for
+more space.
+
 **A new theme didn't change anything**
 Themes apply when Saddlebag starts: use **Restart now** in Settings.
 

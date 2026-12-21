@@ -11,7 +11,8 @@ public partial class MainWindow
     /// <summary>
     /// Screenshot aid (SADDLEBAG_SHOWCASE=&lt;file.png&gt;, with SADDLEBAG_SHOWCASE_OPEN=&lt;subject&gt;): opens that message,
     /// saves the whole window with the message in it, then closes the app. The message is drawn by WebView2, which a
-    /// window picture can't see, so its own capture is laid over the reading pane.
+    /// window picture can't see, so its own capture is laid over the reading pane. SADDLEBAG_SHOWCASE_QUOTA=&lt;percent&gt;
+    /// shows the first account's mailbox that full, and SADDLEBAG_SHOWCASE_RECONNECTING=1 the second one reconnecting.
     /// </summary>
     internal async Task RunShowcaseAsync(string path)
     {
@@ -27,6 +28,11 @@ public partial class MainWindow
                 for (var i = 0; i < 200 && !(_shown is not null && Reader.CoreWebView2 is not null && Reader.Visibility == Visibility.Visible); i++)
                     await Task.Delay(100);
             }
+            var accounts = _roots.Where(r => r.Kind == ViewModels.FolderNodeKind.Account).ToList();
+            if (int.TryParse(Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_QUOTA"), out var full) && accounts.Count > 0)
+                OnQuota(accounts[0].AccountId!, new Core.Sync.MailboxQuota(full * 150L << 20, 15000L << 20));
+            if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_RECONNECTING") == "1" && accounts.Count > 1)
+                OnStatus(new Core.Sync.AccountStatus(accounts[1].AccountId!, "Reconnecting…", false, false));
             await Task.Delay(2500);
 
             var dpi = VisualTreeHelper.GetDpi(this);
