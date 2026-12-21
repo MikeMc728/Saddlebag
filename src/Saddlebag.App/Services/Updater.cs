@@ -70,6 +70,26 @@ public static class Updater
     /// Downloads and checks the installer, then starts it (it waits a few seconds for this copy to close).
     /// The caller exits straight after. Throws if the download fails or isn't signed with the release key.
     /// </summary>
+    /// <summary>What changed after <paramref name="after"/> (up to <paramref name="upTo"/>), newest first; null if GitHub can't be reached.</summary>
+    public static async Task<List<Saddlebag.Core.Updates.ReleaseNote>?> NotesBetweenAsync(string after, string? upTo = null)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases?per_page=50");
+            req.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var resp = await Http.SendAsync(req, cts.Token);
+            if (!resp.IsSuccessStatusCode) { Log.Info($"Release notes: GitHub said {(int)resp.StatusCode}"); return null; }
+            using var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync(cts.Token), cancellationToken: cts.Token);
+            return ReleaseFeed.NotesBetween(doc.RootElement, after, upTo);
+        }
+        catch (Exception ex)
+        {
+            Log.Info($"Release notes: {ex.Message}");
+            return null;
+        }
+    }
+
     public static async Task InstallAsync(ReleaseInfo update, bool relaunchInTray, IProgress<string>? progress = null)
     {
         if (Directory.Exists(UpdateDir)) Directory.Delete(UpdateDir, true);

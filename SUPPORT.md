@@ -43,8 +43,9 @@ more space.
 Themes apply when Saddlebag starts: use **Restart now** in Settings.
 
 **Updates**
-Saddlebag checks GitHub for a new release when it starts and every 6 hours. When there is one, **Update** appears in
-the bottom corner; click it to install. Each download is checked against the project's signature first.
+Saddlebag checks GitHub for a new release when it starts and every 6 hours. When there is one, a notification says
+so and **Update** appears in the bottom corner. Click either to see what's changed, then **Update and restart**. Each
+download is checked against the project's signature first, and after the restart a notification confirms the update.
 
 **Uninstalling**
 Use Settings > Apps in Windows. Your mail, accounts and settings stay in `%LOCALAPPDATA%\Saddlebag`; delete that

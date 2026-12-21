@@ -32,7 +32,7 @@ public partial class MainWindow
         var text = $"{account}: mailbox {(level == 2 ? "full" : "nearly full")}, {quota.Describe()}.";
         Log.Info(text);
         StatusText.Text = text + (level == 2 ? " New mail may bounce until you free some space." : "");
-        _tray?.ShowBalloonTip(8000, level == 2 ? $"{account}: mailbox full" : $"{account}: mailbox nearly full",
+        ShowTip(8000, level == 2 ? $"{account}: mailbox full" : $"{account}: mailbox nearly full",
             $"{quota.Describe()}.\n" + (level == 2 ? "New mail may bounce back to the sender until you free some space." : "Free some space before new mail starts bouncing."),
             WinForms.ToolTipIcon.Warning);
     }

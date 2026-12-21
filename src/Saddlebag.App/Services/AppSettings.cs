@@ -87,6 +87,9 @@ public sealed class AppSettings
     /// <summary>Your own Microsoft app ID (Entra app registration) for "Sign in with Microsoft", instead of the one built in.</summary>
     public string? MicrosoftClientId { get; set; }
 
+    /// <summary>The version that ran last time: a different one means it was just updated (shows what changed).</summary>
+    public string? LastRunVersion { get; set; }
+
     /// <summary>Show images embedded in emails (off by default). Remote images still need allowing.</summary>
     public bool ShowImages { get; set; }
 

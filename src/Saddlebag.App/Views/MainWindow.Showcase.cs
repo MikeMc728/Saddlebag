@@ -16,6 +16,22 @@ public partial class MainWindow
     /// </summary>
     internal async Task RunShowcaseAsync(string path)
     {
+        // SADDLEBAG_SHOWCASE_WHATSNEW=<version>: a picture of "what's new" since that version (real notes from GitHub) instead.
+        if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_WHATSNEW") is { Length: > 0 } since)
+        {
+            try
+            {
+                var notes = await Updater.NotesBetweenAsync(since);
+                var w = new WhatsNewWindow($"Saddlebag {notes?.FirstOrDefault()?.Version ?? "?"} is out", $"You have {since}. What's changed:", notes, offerUpdate: true) { Owner = this };
+                w.Show();
+                await Task.Delay(2000);
+                SaveWindowPicture(w, path);
+                w.Close();
+            }
+            catch (Exception ex) { Log.Error("Showcase", ex); }
+            Application.Current.Shutdown();
+            return;
+        }
         try
         {
             WindowState = WindowState.Normal;
@@ -69,5 +85,30 @@ public partial class MainWindow
         }
         catch (Exception ex) { Log.Error("Showcase", ex); }
         Application.Current.Shutdown();
+    }
+
+    /// <summary>A window as it looks on screen (the theme's pane colour under see-through Mica).</summary>
+    private static void SaveWindowPicture(Window w, string path)
+    {
+        var dpi = VisualTreeHelper.GetDpi(w);
+        // Windows draws its own title bar outside the picture: keep the contents only (ActualWidth leaves out their margin).
+        var native = Themes.Current.TitleBar == TitleBarStyle.Native && w.Content is FrameworkElement;
+        var m = native ? ((FrameworkElement)w.Content).Margin : new Thickness();
+        var width = native ? ((FrameworkElement)w.Content).ActualWidth + m.Left + m.Right : w.ActualWidth;
+        var height = native ? ((FrameworkElement)w.Content).ActualHeight + m.Top + m.Bottom : w.ActualHeight;
+        var bmp = new RenderTargetBitmap((int)(w.ActualWidth * dpi.DpiScaleX), (int)(w.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        bmp.Render(w);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            if (w.TryFindResource("PaneBrush") is Brush under) dc.DrawRectangle(under, null, new Rect(0, 0, width, height));
+            dc.DrawImage(bmp, new Rect(0, 0, w.ActualWidth, w.ActualHeight));
+        }
+        var shot = new RenderTargetBitmap((int)(width * dpi.DpiScaleX), (int)(height * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        shot.Render(visual);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(shot));
+        using var f = File.Create(path);
+        png.Save(f);
     }
 }

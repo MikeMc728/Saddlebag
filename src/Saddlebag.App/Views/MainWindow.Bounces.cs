@@ -103,7 +103,7 @@ public partial class MainWindow
             if (!AppServices.Settings.NotifyNewMail || _tray is null || (IsActive && WindowState != WindowState.Minimized)) continue;
             var target = original ?? row;
             _notified = (target.FolderId, target.LocationId);
-            _tray.ShowBalloonTip(8000, "Your message wasn't delivered", $"\"{subject}\" to {who}\n{report[0].Reason}", WinForms.ToolTipIcon.Warning);
+            ShowTip(8000, "Your message wasn't delivered", $"\"{subject}\" to {who}\n{report[0].Reason}", WinForms.ToolTipIcon.Warning);
         }
         return shown;
     }

@@ -15,10 +15,21 @@ public partial class MainWindow
     private DateTime _lastUpdateCheck = DateTime.MinValue;
     /// <summary>An update is downloading or installing: the corner button and Settings' one must not start a second.</summary>
     private bool _installing;
+    /// <summary>What a click on the current tray notification does (null: open the mail it was about).</summary>
+    private Action? _tipAction;
+
+    /// <summary>A tray notification; <paramref name="onClick"/> runs if it's clicked.</summary>
+    private void ShowTip(int ms, string title, string text, System.Windows.Forms.ToolTipIcon icon, Action? onClick = null)
+    {
+        if (_tray is null) return;
+        _tipAction = onClick;
+        _tray.ShowBalloonTip(ms, title, text, icon);
+    }
 
     private void StartUpdateChecks()
     {
         if (!Updater.Enabled) return;
+        AnnounceIfJustUpdated();
         _updateTimer.Tick += async (_, _) => await CheckForUpdateAsync();
         _updateTimer.Start();
         // Not straight away: let the first sync have the network.
@@ -40,18 +51,61 @@ public partial class MainWindow
         if (_update is null) { UpdateButton.Visibility = Visibility.Collapsed; return null; }
 
         UpdateButton.Content = $"Update to {_update.Version}";
-        UpdateButton.ToolTip = $"Saddlebag {_update.Version} is out (you have {AppInfo.Version}). Click to update and restart; it takes under a minute.";
+        UpdateButton.ToolTip = $"Saddlebag {_update.Version} is out (you have {AppInfo.Version}). Click to see what's new and update.";
         UpdateButton.Visibility = Visibility.Visible;
-        if (_updateNotified != _update.Version && _tray is not null && !IsVisible)
+        if (_updateNotified != _update.Version)
         {
+            // Once per version (per session): a pop-up whether or not the window is open; clicking shows what changed.
             _updateNotified = _update.Version;
-            _tray.ShowBalloonTip(8000, "Saddlebag update available", $"Version {_update.Version}. Open Saddlebag and click Update in the bottom corner.",
-                System.Windows.Forms.ToolTipIcon.None);
+            ShowTip(10000, $"Saddlebag {_update.Version} is out", "Click to see what's new, then update if you like.",
+                System.Windows.Forms.ToolTipIcon.Info, () => _ = ShowWhatsNewAsync());
         }
         return _update;
     }
 
-    private async void UpdateButton_Click(object sender, RoutedEventArgs e) => await InstallUpdateAsync();
+    private async void UpdateButton_Click(object sender, RoutedEventArgs e) => await ShowWhatsNewAsync();
+
+    /// <summary>What's in the newest release (and any in between), with "Update and restart".</summary>
+    private async Task ShowWhatsNewAsync()
+    {
+        RestoreFromTray();
+        if (await Updater.CheckAsync() is { } newest) _update = newest; // the newest, not what was found hours ago
+        if (_update is null) return;
+        UpdateButton.Content = $"Update to {_update.Version}";
+        var notes = await Updater.NotesBetweenAsync(AppInfo.Version, _update.Version);
+        var w = new WhatsNewWindow($"Saddlebag {_update.Version} is out", $"You have {AppInfo.Version}. What's changed:", notes, offerUpdate: true) { Owner = this };
+        w.ShowDialog();
+        if (w.UpdateChosen) await InstallUpdateAsync();
+    }
+
+    /// <summary>First start after an update: a pop-up saying so; clicking it shows what changed.</summary>
+    private void AnnounceIfJustUpdated()
+    {
+        var s = AppServices.Settings;
+        var was = s.LastRunVersion;
+        var now = AppInfo.Version;
+        if (was == now) return;
+        s.LastRunVersion = now;
+        s.Save();
+        // Nothing recorded yet (first run of a version that keeps track) or a downgrade: nothing to announce.
+        if (was is null || !Saddlebag.Core.Updates.ReleaseFeed.IsVersion(was) || string.CompareOrdinal(now, was) <= 0) return;
+
+        var later = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        later.Tick += async (_, _) =>
+        {
+            later.Stop();
+            var notes = await Updater.NotesBetweenAsync(was, now);
+            var gist = notes is { Count: > 0 } ? Saddlebag.Core.Updates.ReleaseFeed.Gist(notes[0].Text) + "\n" : "";
+            Log.Info($"Updated from {was} to {now}");
+            StatusText.Text = $"Updated to Saddlebag {now}.";
+            ShowTip(10000, $"Saddlebag updated to {now}", gist + "Click to see what changed.", System.Windows.Forms.ToolTipIcon.Info, () =>
+            {
+                RestoreFromTray();
+                new WhatsNewWindow($"Saddlebag updated to {now}", $"What's changed since {was}:", notes, offerUpdate: false) { Owner = this }.ShowDialog();
+            });
+        };
+        later.Start();
+    }
 
     /// <summary>Closes and starts again (a new theme only takes hold in a fresh start).</summary>
     public void Restart()

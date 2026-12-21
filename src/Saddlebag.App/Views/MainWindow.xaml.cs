@@ -1415,7 +1415,7 @@ public partial class MainWindow : Window
         var from = string.IsNullOrWhiteSpace(first.FromName) ? first.FromAddress : first.FromName;
         // Clicking opens the message (one) or the folder they landed in (several).
         _notified = (first.FolderId, rows.Count == 1 ? first.LocationId : null);
-        _tray.ShowBalloonTip(5000,
+        ShowTip(5000,
             rows.Count == 1 ? $"{from}" : $"{rows.Count} new messages · {account}",
             rows.Count == 1 ? Nonblank(first.Subject, "(no subject)") : string.Join("\n", rows.Take(4).Select(r => $"{(string.IsNullOrWhiteSpace(r!.FromName) ? r.FromAddress : r.FromName)}: {r.Subject}")),
             WinForms.ToolTipIcon.None);
@@ -1473,8 +1473,13 @@ public partial class MainWindow : Window
                 Visible = true,
             };
             _tray.DoubleClick += (_, _) => RestoreFromTray();
-            _tray.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(OpenNotified);
-            _tray.BalloonTipClosed += (_, _) => _notified = null;
+            _tray.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(() =>
+            {
+                var act = _tipAction;
+                _tipAction = null;
+                if (act is not null) act(); else OpenNotified();
+            });
+            _tray.BalloonTipClosed += (_, _) => { _notified = null; _tipAction = null; };
             var menu = new WinForms.ContextMenuStrip();
             menu.Items.Add("Open Saddlebag", null, (_, _) => RestoreFromTray());
             menu.Items.Add("Get mail", null, (_, _) => AppServices.Sync.SyncNow());
@@ -1548,7 +1553,7 @@ public partial class MainWindow : Window
         {
             AppServices.Settings.TrayHintShown = true;
             AppServices.Settings.Save();
-            _tray.ShowBalloonTip(8000, "Saddlebag is still running",
+            ShowTip(8000, "Saddlebag is still running",
                 "It keeps checking mail here in the tray. Right-click the icon and choose Exit to quit.", WinForms.ToolTipIcon.None);
         }
     }

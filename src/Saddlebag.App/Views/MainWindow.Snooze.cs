@@ -91,7 +91,7 @@ public partial class MainWindow
         RefreshAll();
         StatusText.Text = woken.Count == 1 ? $"Back from snooze: {woken[0].Subject}" : $"{woken.Count} snoozed messages are back";
         if (now is null && _tray is not null && AppServices.Settings.NotifyNewMail)
-            _tray.ShowBalloonTip(6000, "Back from snooze", woken.Count == 1 ? woken[0].Subject : $"{woken.Count} messages", System.Windows.Forms.ToolTipIcon.None);
+            ShowTip(6000, "Back from snooze", woken.Count == 1 ? woken[0].Subject : $"{woken.Count} messages", System.Windows.Forms.ToolTipIcon.None);
     }
 
     private DateTime? PickSnoozeTime() => TimePicker.Pick(this, "Snooze until", "Snooze");
