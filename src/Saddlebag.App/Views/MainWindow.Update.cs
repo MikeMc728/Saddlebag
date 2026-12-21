@@ -66,7 +66,7 @@ public partial class MainWindow
     private async void UpdateButton_Click(object sender, RoutedEventArgs e) => await ShowWhatsNewAsync();
 
     /// <summary>What's in the newest release (and any in between), with "Update and restart".</summary>
-    private async Task ShowWhatsNewAsync()
+    internal async Task ShowWhatsNewAsync()
     {
         RestoreFromTray();
         if (await Updater.CheckAsync() is { } newest) _update = newest; // the newest, not what was found hours ago

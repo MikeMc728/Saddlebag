@@ -16,6 +16,21 @@ public partial class MainWindow
     /// </summary>
     internal async Task RunShowcaseAsync(string path)
     {
+        // SADDLEBAG_SHOWCASE_ABOUT=1: a picture of the About window instead.
+        if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_ABOUT") == "1")
+        {
+            try
+            {
+                AboutWindow.ShowFor(this);
+                await Task.Delay(2000);
+                var w = Application.Current.Windows.OfType<AboutWindow>().First();
+                SaveWindowPicture(w, path);
+                w.Close();
+            }
+            catch (Exception ex) { Log.Error("Showcase", ex); }
+            Application.Current.Shutdown();
+            return;
+        }
         // SADDLEBAG_SHOWCASE_WHATSNEW=<version>: a picture of "what's new" since that version (real notes from GitHub) instead.
         if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_WHATSNEW") is { Length: > 0 } since)
         {

@@ -224,7 +224,7 @@
                     <Button Style="{StaticResource ToolButton}" Click="Accounts_Click" ToolTip="Add or change mail accounts">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE77B;" /><TextBlock Text="Accounts" /></StackPanel>
                     </Button>
-                    <Button x:Name="ToolsButton" Style="{StaticResource ToolButton}" Click="Tools_Click" ToolTip="Clean up senders, moving to a new address, print">
+                    <Button x:Name="ToolsButton" Style="{StaticResource ToolButton}" Click="Tools_Click" ToolTip="Clean up senders, moving to a new address, print, about Saddlebag">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE90F;" /><TextBlock Text="Tools" /><TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" FontSize="9" Margin="6,1,0,0" /></StackPanel>
                     </Button>
                     <Button Style="{StaticResource ToolButton}" Click="Settings_Click" ToolTip="Settings: layout, images, notifications, startup">

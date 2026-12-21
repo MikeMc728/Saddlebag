@@ -124,6 +124,8 @@ public partial class MainWindow
             () => AddressMoveWindow.ShowFor(this)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Print this message", "Ctrl+P", PrintShown, _shown is not null));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("About Saddlebag", "Version, updates, help, and the project on GitHub", () => AboutWindow.ShowFor(this)));
         menu.IsOpen = true;
     }
 

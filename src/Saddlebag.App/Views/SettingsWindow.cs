@@ -234,6 +234,9 @@ public sealed class SettingsWindow : Window
             Text = AppInfo.Describe(), IsReadOnly = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent,
             Padding = new Thickness(0), ToolTip = "Version = the date and time this copy was built. Select to copy.",
         });
+        var about = new Button { Content = "About Saddlebag…", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 4, 0, 4) };
+        about.Click += (_, _) => AboutWindow.ShowFor(_main);
+        body.Children.Add(about);
         if (Updater.Enabled)
         {
             body.Children.Add(Note($"Updates come from {Updater.ReleasesPage}. Saddlebag checks soon after it starts and every 6 hours, " +

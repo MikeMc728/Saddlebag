@@ -1485,6 +1485,7 @@ public partial class MainWindow : Window
             menu.Items.Add("Get mail", null, (_, _) => AppServices.Sync.SyncNow());
             menu.Items.Add("Write…", null, (_, _) => Dispatcher.Invoke(() => ComposeWindow.New(CurrentAccount()).Show()));
             menu.Items.Add(new WinForms.ToolStripSeparator());
+            menu.Items.Add("About Saddlebag", null, (_, _) => Dispatcher.Invoke(() => { RestoreFromTray(); AboutWindow.ShowFor(this); }));
             menu.Items.Add("Exit", null, (_, _) => Dispatcher.Invoke(ExitApp));
             _tray.ContextMenuStrip = menu;
         }
