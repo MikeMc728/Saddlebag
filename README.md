@@ -57,6 +57,7 @@ The Mac-style themes use the [Inter](https://rsms.me/inter/) font, as Apple's ow
 Saddlebag is a hobby project, built for one household and shared in case it's useful to someone else.
 
 - It's young: expect rough edges, and keep your mail on the server (IMAP) rather than only in Saddlebag.
+- Stuck? [SUPPORT.md](SUPPORT.md) has answers to the common problems.
 - Bug reports are welcome as [issues](https://github.com/MikeMc728/Saddlebag/issues), but there's no promise of a fix or a reply.
 - Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 - Found a security problem? Please don't open an issue: see [SECURITY.md](SECURITY.md).

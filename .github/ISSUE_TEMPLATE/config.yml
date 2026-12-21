@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Help and common problems
+    url: https://github.com/MikeMc728/Saddlebag/blob/main/SUPPORT.md
+    about: Gmail sign-in, Outlook.com sending, SmartScreen, moving PC and more. Quick answers before you open an issue.
   - name: Security problem
     url: https://github.com/MikeMc728/Saddlebag/security/advisories/new
     about: Please report security problems privately here, not as an issue.
