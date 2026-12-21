@@ -3,6 +3,8 @@
 Thanks for wanting to help. Saddlebag is a hobby project, looked after by one person in their spare time, so here's
 what to expect.
 
+Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Bugs and ideas
 
 - **Bugs**: open an [issue](https://github.com/MikeMc728/Saddlebag/issues). Say what you did, what happened and what you
