@@ -20,7 +20,8 @@ Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT
 - **Open an issue first** for anything bigger than a small fix, so we can agree on it before you spend time on it.
 - **Keep it small**: one fix or feature per pull request, with no unrelated tidying or reformatting.
 - **Tests must pass**: `dotnet build Saddlebag.sln` with no warnings you added, and `dotnet test`. Add a test in
-  `tests/Saddlebag.Core.Tests` when you fix a bug in `Saddlebag.Core`.
+  `tests/Saddlebag.Core.Tests` when you fix a bug in `Saddlebag.Core`. GitHub runs both on every pull request and
+  shows the result on it.
 - **Match the code around you**: C#, .NET 10, WPF. Comments say *why*, not what.
 - **Privacy stays as it is**: no telemetry, no new outside services, and no remote content in messages without the
   reader's say-so. Passwords and tokens never go into logs, files or the command-line tool's output.
