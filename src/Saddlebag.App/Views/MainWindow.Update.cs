@@ -12,6 +12,7 @@ public partial class MainWindow
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
     private Saddlebag.Core.Updates.ReleaseInfo? _update;
     private string? _updateNotified;
+    private DateTime _lastUpdateCheck = DateTime.MinValue;
 
     private void StartUpdateChecks()
     {
@@ -22,11 +23,17 @@ public partial class MainWindow
         var first = new DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
         first.Tick += async (_, _) => { first.Stop(); await CheckForUpdateAsync(); };
         first.Start();
+        // Opened from the tray hours later: look again, so the button doesn't offer a release that's since been replaced.
+        Activated += async (_, _) =>
+        {
+            if (DateTime.UtcNow - _lastUpdateCheck > TimeSpan.FromHours(1)) await CheckForUpdateAsync();
+        };
     }
 
     /// <summary>Also used by Settings' "Check now". Returns what it found.</summary>
     public async Task<Saddlebag.Core.Updates.ReleaseInfo?> CheckForUpdateAsync()
     {
+        _lastUpdateCheck = DateTime.UtcNow;
         _update = await Updater.CheckAsync();
         if (_update is null) { UpdateButton.Visibility = Visibility.Collapsed; return null; }
 
@@ -71,6 +78,15 @@ public partial class MainWindow
         UpdateButton.IsEnabled = false;
         try
         {
+            // The button may have been found hours ago: install the newest release, not the one it first offered.
+            // (Offline now: carry on with the one already found; its download is signature-checked either way.)
+            StatusText.Text = "Checking for the newest version…";
+            if (await Updater.CheckAsync() is { } newest && string.CompareOrdinal(newest.Version, _update.Version) > 0)
+            {
+                Log.Info($"Update: {newest.Version} replaces {_update.Version}, offered earlier");
+                _update = newest;
+                UpdateButton.Content = $"Update to {_update.Version}";
+            }
             await Updater.InstallAsync(_update, relaunchInTray: !IsVisible, new Progress<string>(s => StatusText.Text = s));
             StatusText.Text = "Updating: Saddlebag closes now and starts again by itself…";
             ExitApp();
