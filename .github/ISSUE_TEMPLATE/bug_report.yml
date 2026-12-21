@@ -1,0 +1,74 @@
+name: Bug report
+description: Something in Saddlebag doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Saddlebag is a hobby project, so a reply may take a while.
+        Found a **security** problem? Please don't report it here: use [private reporting](https://github.com/MikeMc728/Saddlebag/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps that lead to the problem, as exactly as you can.
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Saddlebag version
+      description: Shown in Settings, for example 2026.12.20.1710.
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: dropdown
+    id: account
+    attributes:
+      label: Kind of mail account
+      description: The account where the problem happens, if it's about one.
+      options:
+        - Gmail
+        - Outlook.com or Hotmail
+        - Microsoft 365 (work or school)
+        - Another provider (IMAP)
+        - My own mail server (IMAP)
+        - Not about an account
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: |
+        The newest file in `%LOCALAPPDATA%\Saddlebag\logs` around the time of the problem. Paste only the relevant lines,
+        and remove email addresses, subjects or anything else you'd rather not share first.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I looked for an existing issue about this.
+          required: true
+        - label: Anything I pasted is free of passwords and private details.
+          required: true
