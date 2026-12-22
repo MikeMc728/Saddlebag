@@ -42,6 +42,18 @@ public class StorageAndRenderingTests
     }
 
     [Fact]
+    public void Plain_text_has_a_margin_on_light_and_dark_pages()
+    {
+        var m = new MimeKit.MimeMessage { Subject = "Trailer", Body = new MimeKit.TextPart("plain") { Text = "Mind the tailgate, it sticks." } };
+        foreach (var dark in new[] { true, false })
+        {
+            var r = MessageRenderer.Render(m, allowRemote: false, darkPlainText: dark);
+            Assert.Contains("<div class=\"plain\">", r.Html);
+            Assert.Contains(".plain{padding:14px 18px;", r.Html);
+        }
+    }
+
+    [Fact]
     public void Scripts_are_never_allowed()
     {
         var r = MessageRenderer.Render(Html("<script>alert(1)</script><p>x</p>"), allowRemote: true);

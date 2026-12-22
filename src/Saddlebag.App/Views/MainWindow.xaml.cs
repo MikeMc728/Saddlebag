@@ -267,6 +267,7 @@ public partial class MainWindow : Window
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Group into conversations", s.GroupConversations, () => SetConversations(!s.GroupConversations)));
         menu.Items.Add(Item("Unread only", s.UnreadOnly, () => SetUnreadOnly(!s.UnreadOnly)));
+        menu.Items.Add(Item("Show images included in emails", s.ShowImages, () => SetShowImages(!s.ShowImages)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("All settings…", false, () => SettingsWindow.ShowFor(this)));
         menu.IsOpen = true;

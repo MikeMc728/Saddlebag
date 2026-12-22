@@ -181,33 +181,28 @@
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE72A;" /><TextBlock Text="Forward" /></StackPanel>
                     </Button>
                     <Rectangle Width="1" Fill="{StaticResource DividerBrush}" Margin="4,2,10,2" />
-                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.ToggleRead}" ToolTip="Mark read / unread (M)">
-                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE8C3;" /><TextBlock Text="Read" /></StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.ToggleFlag}" ToolTip="Flag (S)">
-                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE7C1;" /><TextBlock Text="Flag" /></StackPanel>
+                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.Archive}" ToolTip="Archive: out of the inbox, kept in Archive (A)">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE7B8;" /><TextBlock Text="Archive" /></StackPanel>
                     </Button>
                     <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.Delete}" ToolTip="Delete (Del)">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE74D;" /><TextBlock Text="Delete" /></StackPanel>
                     </Button>
-                    <Button Style="{StaticResource ToolButton}" Command="{x:Static vm:Commands.Archive}" ToolTip="Archive: out of the inbox, kept in Archive (A)">
-                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE7B8;" /><TextBlock Text="Archive" /></StackPanel>
-                    </Button>
                 </StackPanel>
 
                 <StackPanel x:Name="RightTools" Orientation="Horizontal" DockPanel.Dock="Right">
-                    <ToggleButton x:Name="ConversationToggle" Margin="0,0,6,0" Padding="10,5" Checked="ConversationToggle_Click" Unchecked="ConversationToggle_Click"
+                    <!-- Shown in the View menu; the switches stay to hold the state. -->
+                    <ToggleButton x:Name="ConversationToggle" Visibility="Collapsed" Margin="0,0,6,0" Padding="10,5" Checked="ConversationToggle_Click" Unchecked="ConversationToggle_Click"
                                   ToolTip="Group messages into conversations">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE8BD;" /><TextBlock Text="Conversations" /></StackPanel>
                     </ToggleButton>
-                    <ToggleButton x:Name="ImagesToggle" Margin="0,0,6,0" Padding="10,5" Checked="ImagesToggle_Changed" Unchecked="ImagesToggle_Changed"
+                    <ToggleButton x:Name="ImagesToggle" Visibility="Collapsed" Margin="0,0,6,0" Padding="10,5" Checked="ImagesToggle_Changed" Unchecked="ImagesToggle_Changed"
                                   ToolTip="Show images embedded in emails. Images from the internet stay blocked unless you allow them per message or sender.">
                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xEB9F;" /><TextBlock Text="Images" /></StackPanel>
                     </ToggleButton>
-                    <Button x:Name="LayoutButton" Style="{StaticResource ToolButton}" Click="Layout_Click" ToolTip="Show the message below the list or on the right, and other view options">
-                        <StackPanel Orientation="Horizontal"><TextBlock x:Name="LayoutIcon" Style="{StaticResource IconText}" Text="&#xE8A0;" /><TextBlock Text="Layout" /><TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" FontSize="9" Margin="6,1,0,0" /></StackPanel>
+                    <Button x:Name="LayoutButton" Style="{StaticResource ToolButton}" Click="Layout_Click" ToolTip="View: where the message shows, list style, conversations, images, unread only">
+                        <StackPanel Orientation="Horizontal"><TextBlock x:Name="LayoutIcon" Style="{StaticResource IconText}" Text="&#xE8A0;" /><TextBlock Text="View" /><TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" FontSize="9" Margin="6,1,0,0" /></StackPanel>
                     </Button>
-                    <Grid Width="300" Margin="6,0,10,0">
+                    <Grid Width="340" Margin="6,0,10,0">
                         <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown"
                                  Padding="30,6,8,6" />
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE721;" Margin="10,0,0,0" HorizontalAlignment="Left"
@@ -215,20 +210,8 @@
                         <TextBlock Text="Search all mail" Margin="32,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                    Foreground="{StaticResource DimTextBrush}" x:Name="SearchHint" />
                     </Grid>
-                    <Button Style="{StaticResource ToolButton}" Click="Rules_Click" ToolTip="Inbox rules: sort mail into folders automatically">
-                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE71C;" /><TextBlock Text="Rules" /></StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource ToolButton}" Click="Contacts_Click" ToolTip="Address book">
-                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE779;" /><TextBlock Text="Contacts" /></StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource ToolButton}" Click="Accounts_Click" ToolTip="Add or change mail accounts">
-                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE77B;" /><TextBlock Text="Accounts" /></StackPanel>
-                    </Button>
-                    <Button x:Name="ToolsButton" Style="{StaticResource ToolButton}" Click="Tools_Click" ToolTip="Clean up senders, moving to a new address, print, about Saddlebag">
-                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE90F;" /><TextBlock Text="Tools" /><TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" FontSize="9" Margin="6,1,0,0" /></StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource ToolButton}" Click="Settings_Click" ToolTip="Settings: layout, images, notifications, startup">
-                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE713;" /><TextBlock Text="Settings" /></StackPanel>
+                    <Button x:Name="MenuButton" Style="{StaticResource ToolButton}" Click="Menu_Click" ToolTip="Accounts, contacts, rules, tools, settings and about">
+                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource IconText}" Text="&#xE700;" /><TextBlock Text="Menu" /><TextBlock Style="{StaticResource IconText}" Text="&#xE70D;" FontSize="9" Margin="6,1,0,0" /></StackPanel>
                     </Button>
                 </StackPanel>
             </DockPanel>

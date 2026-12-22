@@ -65,7 +65,9 @@ public static partial class MessageRenderer
         else
             // Mail that sets <html>/<body style="background-color:transparent"> gets those attributes merged onto our page,
             // which would show the dark reader behind dark text: the page itself stays white (the body keeps any colour it sets).
-            sb.Append(":root{color-scheme:light;} html{background:#ffffff !important;} body{background:#ffffff;color:#111;} .wrap{padding:12px 16px;} img{max-width:100%;height:auto;}");
+            sb.Append(":root{color-scheme:light;} html{background:#ffffff !important;} body{background:#ffffff;color:#111;} .wrap{padding:12px 16px;} img{max-width:100%;height:auto;}" +
+                      // Plain text gets the same margin and quote bar as on the dark page (it had none here, text ran to the edge).
+                      " .plain{padding:14px 18px;white-space:normal;} blockquote{border-left:3px solid #ccc;margin:0;padding-left:10px;color:#555;}");
         // Printing: a header block with who/when/what (hidden on screen, where the reader shows its own), black on white.
         sb.Append(".sb-print{display:none;} @media print{html,body{background:#fff!important;color:#000!important;} .sb-print{display:block;font-family:'Segoe UI',sans-serif;font-size:12px;color:#000;border-bottom:1px solid #999;padding:0 0 8px;margin:0 0 12px;} .sb-print h1{font-size:17px;margin:0 0 6px;} .sb-print div{margin:1px 0;} .plain,.wrap{padding:0!important;} a{color:#000!important;}}");
         sb.Append("</style></head><body>");

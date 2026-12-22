@@ -109,23 +109,29 @@ public partial class MainWindow
 
     // ------------------------------------------------------------- tools menu
 
-    private void Tools_Click(object sender, RoutedEventArgs e)
+    /// <summary>The menu button: everything that isn't about the mail in front of you.</summary>
+    private void Menu_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { PlacementTarget = ToolsButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        MenuItem Item(string header, string tip, Action click, bool enabled = true)
+        var menu = new ContextMenu { PlacementTarget = MenuButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        MenuItem Item(string header, string tip, Action click, bool enabled = true, string? icon = null)
         {
             var mi = new MenuItem { Header = header, ToolTip = tip, IsEnabled = enabled };
+            if (icon is not null) mi.Icon = new TextBlock { Text = icon, Style = (Style)FindResource("IconText"), Margin = new Thickness(0) };
             mi.Click += (_, _) => click();
             return mi;
         }
+        menu.Items.Add(Item("Accounts…", "Add or change mail accounts", () => Accounts_Click(this, e), icon: "\uE77B"));
+        menu.Items.Add(Item("Contacts…", "Address book", () => Contacts_Click(this, e), icon: "\uE779"));
+        menu.Items.Add(Item("Rules…", "Sort mail into folders automatically", () => Rules_Click(this, e), icon: "\uE71C"));
+        menu.Items.Add(new Separator());
         menu.Items.Add(Item("Clean up senders…", "Who fills your inbox: unsubscribe, mark read or delete per sender",
-            () => CleanupWindow.ShowFor(this)));
+            () => CleanupWindow.ShowFor(this), icon: "\uE90F"));
         menu.Items.Add(Item("Moving to a new address…", "Everyone still writing to an old address, with a tick for each one you've updated",
-            () => AddressMoveWindow.ShowFor(this)));
+            () => AddressMoveWindow.ShowFor(this), icon: "\uE8AB"));
+        menu.Items.Add(Item("Print this message", "Ctrl+P", PrintShown, _shown is not null, icon: "\uE749"));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Print this message", "Ctrl+P", PrintShown, _shown is not null));
-        menu.Items.Add(new Separator());
-        menu.Items.Add(Item("About Saddlebag", "Version, updates, help, and the project on GitHub", () => AboutWindow.ShowFor(this)));
+        menu.Items.Add(Item("Settings…", "Theme, layout, reading, writing, notifications, contacts sync, backup", () => SettingsWindow.ShowFor(this), icon: "\uE713"));
+        menu.Items.Add(Item("About Saddlebag", "Version, updates, help, and the project on GitHub", () => AboutWindow.ShowFor(this), icon: "\uE946"));
         menu.IsOpen = true;
     }
 

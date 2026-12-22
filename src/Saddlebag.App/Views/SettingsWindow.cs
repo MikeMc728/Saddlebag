@@ -25,7 +25,10 @@ public sealed class SettingsWindow : Window
         if (w is null) { w = new SettingsWindow(owner) { Owner = owner }; w.Show(); }
         else w.Activate();
         if (section is not null && w._sections.TryGetValue(section, out var el))
+        {
+            w.ShowPageOf(el);
             w.Dispatcher.BeginInvoke(() => el.BringIntoView(new Rect(0, 0, 1, 400)), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
     }
 
     private SettingsWindow(MainWindow main)
@@ -33,7 +36,7 @@ public sealed class SettingsWindow : Window
         _main = main;
         Title = "Settings";
         Icon = main.Icon;
-        Width = 600; Height = 760; MinWidth = 480; MinHeight = 400;
+        Width = 780; Height = 640; MinWidth = 600; MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var s = AppServices.Settings;
 
@@ -277,7 +280,83 @@ public sealed class SettingsWindow : Window
         }
         else body.Children.Add(Note($"This copy isn't the installed one (it's run from where it was built), so it doesn't update itself. The installer is at {Updater.ReleasesPage}."));
 
-        Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Content = BuildPages(body);
+    }
+
+    // ------------------------------------------------------------------ pages
+
+    /// <summary>Which page each section (by its heading) goes on, in the order the pages are listed.</summary>
+    private static readonly (string Page, string[] Sections)[] PageLayout =
+    [
+        ("Appearance", ["Appearance", "Layout"]),
+        ("Reading", ["Reading"]),
+        ("Writing", ["Sending", "Ready-made replies (templates)"]),
+        ("Notifications", ["Notifications and startup"]),
+        ("Contacts", ["Contacts sync"]),
+        ("Backup", ["Backup"]),
+        ("Updates and about", ["About"]),
+        ("Advanced", ["Advanced"]),
+    ];
+
+    /// <summary>The page last looked at, so Settings opens where you left it (this session).</summary>
+    private static string? _lastPage;
+
+    private readonly ListBox _pageList = new() { Width = 180, BorderThickness = new Thickness(0), Margin = new Thickness(10, 12, 0, 12), Background = Brushes.Transparent };
+    private readonly ScrollViewer _pageView = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    private readonly Dictionary<string, StackPanel> _pages = new();
+
+    /// <summary>
+    /// Splits the settings, built as one long list, into pages at their headings: a list of pages on the left and
+    /// the chosen one on the right, instead of one long scroll.
+    /// </summary>
+    private UIElement BuildPages(StackPanel all)
+    {
+        var items = all.Children.Cast<UIElement>().ToList();
+        all.Children.Clear();
+        StackPanel? page = null;
+        foreach (var el in items)
+        {
+            if (el is TextBlock { Style: { } st } head && ReferenceEquals(st, Application.Current.FindResource("SectionHeader")))
+            {
+                var name = PageLayout.FirstOrDefault(p => p.Sections.Contains(head.Text)).Page ?? head.Text;
+                if (!_pages.TryGetValue(name, out page))
+                {
+                    page = new StackPanel { Margin = new Thickness(20, 4, 24, 20) };
+                    _pages[name] = page;
+                    head.Margin = new Thickness(0, 12, 0, 8); // first heading of a page: no big gap above
+                }
+            }
+            if (page is null) { page = new StackPanel { Margin = new Thickness(20, 4, 24, 20) }; _pages["General"] = page; }
+            page.Children.Add(el);
+        }
+
+        foreach (var name in PageLayout.Select(p => p.Page).Concat(_pages.Keys).Distinct().Where(_pages.ContainsKey))
+            _pageList.Items.Add(new ListBoxItem { Content = name, Tag = name, Padding = new Thickness(10, 6, 10, 6) });
+        _pageList.SelectionChanged += (_, _) =>
+        {
+            if (_pageList.SelectedItem is not ListBoxItem { Tag: string name }) return;
+            _lastPage = name;
+            _pageView.Content = _pages[name];
+            _pageView.ScrollToTop();
+        };
+        _pageList.SelectedItem = _pageList.Items.OfType<ListBoxItem>().FirstOrDefault(i => (string)i.Tag == _lastPage) ?? _pageList.Items[0];
+
+        var divider = new Border { Width = 1, Margin = new Thickness(10, 0, 0, 0) };
+        divider.SetResourceReference(Border.BackgroundProperty, "DividerBrush");
+        var root = new DockPanel();
+        DockPanel.SetDock(_pageList, Dock.Left);
+        DockPanel.SetDock(divider, Dock.Left);
+        root.Children.Add(_pageList);
+        root.Children.Add(divider);
+        root.Children.Add(_pageView);
+        return root;
+    }
+
+    /// <summary>Opens the page that holds <paramref name="el"/> (e.g. templates, when asked for from a message).</summary>
+    private void ShowPageOf(FrameworkElement el)
+    {
+        var name = _pages.FirstOrDefault(p => p.Value.Children.Contains(el)).Key;
+        if (name is not null) _pageList.SelectedItem = _pageList.Items.OfType<ListBoxItem>().First(i => (string)i.Tag == name);
     }
 
     /// <summary>Pick a backup, see what's in it, then put it back (a fresh backup of how things are now is made first).</summary>

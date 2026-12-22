@@ -16,6 +16,42 @@ public partial class MainWindow
     /// </summary>
     internal async Task RunShowcaseAsync(string path)
     {
+        // SADDLEBAG_SHOWCASE_MENU=menu|view: the toolbar's Menu or View drop-down, open (copied from the screen, as a
+        // drop-down is a pop-up of its own that a picture of the window leaves out).
+        if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_MENU") is { Length: > 0 } which)
+        {
+            try
+            {
+                WindowState = WindowState.Normal;
+                Topmost = true;
+                await Task.Delay(1500);
+                if (which == "view") Layout_Click(LayoutButton, new RoutedEventArgs()); else Menu_Click(MenuButton, new RoutedEventArgs());
+                await Task.Delay(1200);
+                var dpi = VisualTreeHelper.GetDpi(this);
+                int x = (int)(Left * dpi.DpiScaleX), y = (int)(Top * dpi.DpiScaleY), w = (int)(ActualWidth * dpi.DpiScaleX), h = (int)(Math.Min(ActualHeight, 560) * dpi.DpiScaleY);
+                using var bmp = new System.Drawing.Bitmap(w, h);
+                using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(x, y, 0, 0, new System.Drawing.Size(w, h));
+                bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+            }
+            catch (Exception ex) { Log.Error("Showcase", ex); }
+            Application.Current.Shutdown();
+            return;
+        }
+        // SADDLEBAG_SHOWCASE_SETTINGS=<section>: a picture of Settings open at that section (templates, backup, contacts).
+        if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_SETTINGS") is { Length: > 0 } section)
+        {
+            try
+            {
+                SettingsWindow.ShowFor(this, section);
+                await Task.Delay(2000);
+                var w = OwnedWindows.OfType<SettingsWindow>().First();
+                SaveWindowPicture(w, path);
+                w.Close();
+            }
+            catch (Exception ex) { Log.Error("Showcase", ex); }
+            Application.Current.Shutdown();
+            return;
+        }
         // SADDLEBAG_SHOWCASE_ABOUT=1: a picture of the About window instead.
         if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_ABOUT") == "1")
         {
