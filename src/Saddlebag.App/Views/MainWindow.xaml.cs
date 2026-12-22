@@ -961,12 +961,22 @@ public partial class MainWindow : Window
             case Key.A: ArchiveItems(Selected()); e.Handled = true; break;
             case Key.M: ToggleSelected(MailFlags.Seen); e.Handled = true; break;
             case Key.S: ToggleSelected(MailFlags.Flagged); e.Handled = true; break;
-            case Key.Enter: OpenSelectedDraft(); e.Handled = true; break;
+            case Key.Enter: OpenSelectedInWindow(); e.Handled = true; break;
             case Key.N: SelectNextUnread(); e.Handled = true; break;
         }
     }
 
-    private void MessageList_MouseDoubleClick(object sender, MouseButtonEventArgs e) => OpenSelectedDraft();
+    private void MessageList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Only a double-click on a message (not on the scroll bar or a column heading).
+        if (e.OriginalSource is DependencyObject d && FindAncestor<ListViewItem>(d) is not null) OpenSelectedInWindow();
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? d) where T : DependencyObject
+    {
+        while (d is not null and not T) d = d is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+        return d as T;
+    }
 
     /// <summary>Double-click on a draft opens it in the editor.</summary>
     private void OpenSelectedDraft()

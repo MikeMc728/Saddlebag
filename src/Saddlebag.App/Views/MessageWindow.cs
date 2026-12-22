@@ -14,11 +14,11 @@ using Saddlebag.Services;
 namespace Saddlebag.Views;
 
 /// <summary>
-/// A saved email (.eml) opened from File Explorer: shown as safely as in the main window (scripts off, pictures from
-/// the internet blocked until allowed, links shown before they open), with its attachments. Reply and Forward work
-/// when the same message is also in your mail.
+/// A message in a window of its own: one from your mail (double-click it, or Enter, in the list), or a saved email
+/// (.eml) opened from File Explorer. Shown as safely as in the main window (scripts off, pictures from the internet
+/// blocked unless the sender is trusted or you allow them, links shown before they open), with its attachments.
 /// </summary>
-public sealed class EmlWindow : Window
+public sealed class MessageWindow : Window
 {
     private const long MaxBytes = 60L << 20;
 
@@ -27,14 +27,32 @@ public sealed class EmlWindow : Window
     private readonly MimeMessage _mime;
     private readonly WebView2 _view = new();
     private bool _allowRemote;
+    private readonly ViewModels.MessageItem? _item;
 
-    public static void Open(MainWindow main, string path)
+    /// <summary>A message from your mail.</summary>
+    public static void Open(MainWindow main, ViewModels.MessageItem item, bool allowRemote, IReadOnlyList<Core.Security.CheckFinding> findings)
+    {
+        try
+        {
+            var w = new MessageWindow(main, AppServices.Blobs.Read(item.Row.Blob), null, item, allowRemote, findings);
+            w.Show();
+            w.Activate();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Opening a message in its own window", ex);
+            MessageBox.Show("Couldn't open that message: " + ex.Message, "Saddlebag", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>A saved email (.eml) file.</summary>
+    public static void OpenFile(MainWindow main, string path)
     {
         try
         {
             var info = new FileInfo(path);
             if (info.Length > MaxBytes) { MessageBox.Show($"{info.Name} is too big to open ({info.Length >> 20} MB).", "Saddlebag"); return; }
-            var w = new EmlWindow(main, File.ReadAllBytes(path), info.Name);
+            var w = new MessageWindow(main, File.ReadAllBytes(path), info.Name, null, false, []);
             w.Show();
             w.Activate();
         }
@@ -45,10 +63,13 @@ public sealed class EmlWindow : Window
         }
     }
 
-    private EmlWindow(MainWindow main, byte[] raw, string fileName)
+    private MessageWindow(MainWindow main, byte[] raw, string? fileName, ViewModels.MessageItem? item, bool allowRemote,
+        IReadOnlyList<Core.Security.CheckFinding> findings)
     {
         _main = main;
         _raw = raw;
+        _item = item;
+        _allowRemote = allowRemote;
         _mime = MessageParser.Load(raw);
         var subject = string.IsNullOrWhiteSpace(_mime.Subject) ? "(no subject)" : _mime.Subject;
         Title = $"{subject} - Saddlebag";
@@ -62,13 +83,25 @@ public sealed class EmlWindow : Window
         if (_mime.To.Count > 0) head.Children.Add(Line("To", _mime.To.ToString()));
         if (_mime.Cc.Count > 0) head.Children.Add(Line("Cc", _mime.Cc.ToString()));
         if (_mime.Date != DateTimeOffset.MinValue) head.Children.Add(Line("Date", _mime.Date.ToLocalTime().ToString("ddd d MMM yyyy, HH:mm")));
-        var file = new TextBlock { Text = "Saved email: " + fileName, FontSize = 12, Margin = new Thickness(0, 4, 0, 0) };
+        var folder = item?.Row.FolderRole == Core.Storage.FolderRoles.Inbox ? "Inbox" : item?.Row.FolderName;
+        var where = item is not null ? $"{folder} · {AppServices.Accounts.Get(item.Row.AccountId)}" : "Saved email: " + fileName;
+        var file = new TextBlock { Text = where, FontSize = 12, Margin = new Thickness(0, 4, 0, 0) };
         file.SetResourceReference(TextBlock.ForegroundProperty, "DimTextBrush");
         head.Children.Add(file);
 
-        // ---- buttons: reply and forward only when it's also in your mail (a reply needs an account and a thread)
+        // ---- warnings, as the main window's bar shows them
+        foreach (var f in findings.Where(f => f.Level is Core.Security.CheckLevel.Danger or Core.Security.CheckLevel.Warning).Take(3))
+        {
+            var bar = new Border { Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 8, 0, 0), BorderThickness = new Thickness(4, 0, 0, 0),
+                Child = new TextBlock { Text = f.Text, TextWrapping = TextWrapping.Wrap } };
+            bar.SetResourceReference(Border.BackgroundProperty, f.Level == Core.Security.CheckLevel.Danger ? "DangerBarBrush" : "WarnBarBrush");
+            bar.SetResourceReference(Border.BorderBrushProperty, f.Level == Core.Security.CheckLevel.Danger ? "ErrorBrush" : "CautionBrush");
+            head.Children.Add(bar);
+        }
+
+        // ---- buttons: reply and forward need the message in your mail (a reply needs an account and a thread)
         var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        var row = _mime.MessageId is { Length: > 0 } id ? AppServices.Index.FindByMessageId(id) : null;
+        var row = item?.Row ?? (_mime.MessageId is { Length: > 0 } id ? AppServices.Index.FindByMessageId(id) : null);
         foreach (var (label, mode) in new[] { ("Reply", ComposeMode.Reply), ("Reply all", ComposeMode.ReplyAll), ("Forward", ComposeMode.Forward) })
         {
             var b = Button(label);
@@ -78,13 +111,29 @@ public sealed class EmlWindow : Window
             b.Click += (_, _) => ComposeWindow.Respond(mode, row!, _mime).Show();
             buttons.Children.Add(b);
         }
+        if (item is not null)
+        {
+            var archive = Button("Archive");
+            archive.Click += (_, _) => { _main.ArchiveFromWindow(item); Close(); };
+            var delete = Button("Delete");
+            delete.Click += (_, _) => { _main.DeleteFromWindow(item); Close(); };
+            buttons.Children.Add(archive);
+            buttons.Children.Add(delete);
+        }
+        var print = Button("Print");
+        print.Click += (_, _) =>
+        {
+            try { _view.CoreWebView2?.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); }
+            catch (Exception ex) { Log.Error("Print", ex); }
+        };
+        buttons.Children.Add(print);
         var headers = Button("Headers");
         headers.Click += (_, _) => new HeadersWindow(_raw) { Owner = this }.Show();
         buttons.Children.Add(headers);
         head.Children.Add(buttons);
 
-        var rendered = MessageRenderer.Render(_mime, allowRemote: false, allowInline: AppServices.Settings.ShowImages, darkPlainText: Themes.Current.Dark);
-        if (rendered.HasHiddenImages)
+        var rendered = MessageRenderer.Render(_mime, allowRemote: allowRemote, allowInline: allowRemote || AppServices.Settings.ShowImages, darkPlainText: Themes.Current.Dark);
+        if (rendered.HasHiddenImages && !allowRemote)
         {
             var pics = Button("Show pictures");
             pics.ToolTip = "Load this email's pictures from the internet (senders can see that it was opened)";
@@ -125,6 +174,7 @@ public sealed class EmlWindow : Window
         Content = root;
 
         Loaded += async (_, _) => { await InitViewAsync(); Show(rendered); };
+        KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) Close(); };
         Closed += (_, _) => _view.Dispose();
     }
 

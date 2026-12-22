@@ -31,10 +31,11 @@ public sealed class ShortcutsWindow : Window
             ("S", "Flag / unflag"),
             ("N", "Next unread message"),
             ("Ctrl+Z", "Undo the last delete, archive or move"),
-            ("Enter", "Open a draft to carry on writing it"),
+            ("Enter  or  double-click", "Open the message in its own window (a draft opens to carry on writing it)"),
         ]),
         ("Reading a message",
         [
+            ("Esc", "Close a message's own window"),
             ("Ctrl+ +  /  Ctrl+ −", "Bigger / smaller text (or Ctrl and the mouse wheel)"),
             ("Ctrl+0", "Normal size"),
         ]),

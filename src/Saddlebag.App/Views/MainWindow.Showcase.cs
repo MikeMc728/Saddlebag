@@ -103,6 +103,24 @@ public partial class MainWindow
                 OnStatus(new Core.Sync.AccountStatus(accounts[1].AccountId!, "Reconnecting…", false, false));
             await Task.Delay(2500);
 
+            // SADDLEBAG_SHOWCASE_POPOUT=1: that message in its own window (copied from the screen: the email inside is
+            // drawn by WebView2, which a picture of the window leaves out).
+            if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_POPOUT") == "1")
+            {
+                OpenSelectedInWindow();
+                await Task.Delay(3000);
+                var mw = Application.Current.Windows.OfType<MessageWindow>().First();
+                mw.Topmost = true;
+                await Task.Delay(500);
+                var d = VisualTreeHelper.GetDpi(mw);
+                int x = (int)(mw.Left * d.DpiScaleX), y = (int)(mw.Top * d.DpiScaleY), cw = (int)(mw.ActualWidth * d.DpiScaleX), ch = (int)(mw.ActualHeight * d.DpiScaleY);
+                using var bmp = new System.Drawing.Bitmap(cw, ch);
+                using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(x, y, 0, 0, new System.Drawing.Size(cw, ch));
+                bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+                Application.Current.Shutdown();
+                return;
+            }
+
             var dpi = VisualTreeHelper.GetDpi(this);
             // Windows draws its own title bar outside the picture: then only the window's contents are kept.
             var native = Themes.Current.TitleBar == TitleBarStyle.Native && Content is FrameworkElement root;
