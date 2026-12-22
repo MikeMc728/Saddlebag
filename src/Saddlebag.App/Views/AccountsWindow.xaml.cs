@@ -31,6 +31,12 @@ public partial class AccountsWindow : Window
         if (AppServices.Accounts.All.Count == 0) Add_Click(this, new RoutedEventArgs());
     }
 
+    /// <summary>Opens on one account: the folder tree's "Account settings…".</summary>
+    public AccountsWindow(string accountId) : this()
+    {
+        if (AppServices.Accounts.Get(accountId) is not null) Reload(accountId);
+    }
+
     private void Reload(string? selectId = null)
     {
         AccountList.ItemsSource = AppServices.Accounts.All.ToList();

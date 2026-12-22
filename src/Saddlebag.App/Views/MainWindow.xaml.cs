@@ -658,6 +658,12 @@ public partial class MainWindow : Window
         if (account is null) { e.Handled = true; return; }
         var special = folder?.Role is not null;
 
+        if (folder is null)
+        {
+            Add("Account settings…", () => OpenAccountSettings(account.Id));
+            if (account.Kind != AccountKind.Local) Add("Get mail now", () => AppServices.Sync.SyncNow(account.Id));
+            FolderMenu.Items.Add(new Separator());
+        }
         if (folder is not null)
         {
             Add("Mark all as read", () => MarkAllRead(node));
@@ -671,8 +677,12 @@ public partial class MainWindow : Window
             Add("Rename…", () => RenameFolder(account, folder), !special);
             Add("Move to…", () => MoveFolder(account, folder), !special);
             Add("Delete…", () => DeleteFolder(account, folder), !special);
+            FolderMenu.Items.Add(new Separator());
+            Add($"Settings for {account}…", () => OpenAccountSettings(account.Id));
         }
     }
+
+    private void OpenAccountSettings(string accountId) => new AccountsWindow(accountId) { Owner = this }.ShowDialog();
 
     private async void MarkAllRead(FolderNode node)
     {
