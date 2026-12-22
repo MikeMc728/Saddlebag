@@ -113,7 +113,7 @@ public static partial class MessageRenderer
                 if (part.ContentTransferEncoding == ContentEncoding.Base64) size = size * 3 / 4;
             }
             else continue;
-            list.Add(new AttachmentInfo(i++, Sanitize(name), entity.ContentType.MimeType, size, entity));
+            list.Add(new AttachmentInfo(i++, Security.AttachmentKinds.SafeName(name), entity.ContentType.MimeType, size, entity));
         }
         return list;
     }
@@ -169,12 +169,6 @@ public static partial class MessageRenderer
     /// </summary>
     public static string NotEditable(string html) =>
         html.Contains("contenteditable", StringComparison.OrdinalIgnoreCase) ? EditableAttr().Replace(html, "") : html;
-
-    private static string Sanitize(string name)
-    {
-        foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
-        return name.Length > 150 ? name[..150] : name;
-    }
 
     [GeneratedRegex(@"(?<pre>(?:src|background)\s*=\s*(?<q>[""']?))cid:(?<id>[^""'\s>]+)", RegexOptions.IgnoreCase)]
     private static partial Regex CidRef();

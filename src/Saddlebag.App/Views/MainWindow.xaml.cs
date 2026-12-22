@@ -1167,12 +1167,14 @@ public partial class MainWindow : Window
         var path = Path.Combine(dir, a.FileName);
         MessageRenderer.SaveAttachment(a, path);
         MarkFromInternet(path);
-        var ext = Path.GetExtension(path).ToLowerInvariant();
-        if (ext is ".exe" or ".bat" or ".cmd" or ".com" or ".scr" or ".js" or ".vbs" or ".ps1" or ".msi" or ".lnk" or ".hta" or ".jar")
-        {
-            if (MessageBox.Show(this, $"{a.FileName} is a program. Programs sent by mail are a common way to spread malware.\n\nRun it anyway?",
-                    "Saddlebag", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        }
+        // Judged by the name as saved (AttachmentKinds), so "invoice.exe." can't slip past as a file with no type.
+        var warning = Core.Security.AttachmentKinds.IsProgram(a.FileName)
+            ? $"{a.FileName} is a program. Programs sent by mail are a common way to spread malware.\n\nRun it anyway?"
+            : Core.Security.AttachmentKinds.IsDiskImage(a.FileName)
+                ? $"{a.FileName} is a disk image. Opening it shows the files inside, which can be programs; disk images are a common way to slip malware past checks.\n\nOpen it anyway?"
+                : null;
+        if (warning is not null && MessageBox.Show(this, warning, "Saddlebag", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 

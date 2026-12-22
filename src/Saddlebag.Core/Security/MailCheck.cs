@@ -140,19 +140,21 @@ public sealed class MailCheck
         {
             // ATT00001.htm: the leftover body part Outlook and Apple Mail attach when forwarding.
             if (Regex.IsMatch(file, @"^ATT\d+\.html?$", RegexOptions.IgnoreCase)) continue;
-            var ext = Path.GetExtension(file).ToLowerInvariant();
-            var inner = Path.GetExtension(Path.GetFileNameWithoutExtension(file)).ToLowerInvariant();
-            if (Runs.Contains(ext) && inner is ".pdf" or ".doc" or ".docx" or ".xls" or ".xlsx" or ".jpg" or ".png" or ".txt")
-                found.Add(new(CheckLevel.Danger, $"The attachment {file} is a program disguised as a {inner.TrimStart('.')} file."));
-            else if (Runs.Contains(ext))
-                found.Add(new(CheckLevel.Warning, $"The attachment {file} is a program or script. Don't open it unless you were expecting it."));
+            // Judge the name as Windows will save it: "invoice.exe." becomes invoice.exe.
+            var saved = AttachmentKinds.SafeName(file);
+            var ext = AttachmentKinds.ExtensionOf(file);
+            var inner = Path.GetExtension(Path.GetFileNameWithoutExtension(saved)).ToLowerInvariant();
+            if (AttachmentKinds.Programs.Contains(ext) && inner is ".pdf" or ".doc" or ".docx" or ".xls" or ".xlsx" or ".jpg" or ".png" or ".txt")
+                found.Add(new(CheckLevel.Danger, $"The attachment {saved} is a program disguised as a {inner.TrimStart('.')} file."));
+            else if (AttachmentKinds.Programs.Contains(ext))
+                found.Add(new(CheckLevel.Warning, $"The attachment {saved} is a program or script. Don't open it unless you were expecting it."));
             else if (trustedSender) continue;
-            else if (WebPages.Contains(ext))
-                found.Add(new(CheckLevel.Warning, $"The attachment {file} is a web page. Attached web pages are often fake sign-in forms."));
-            else if (Macros.Contains(ext))
-                found.Add(new(CheckLevel.Warning, $"The attachment {file} is an Office file with macros (programs inside)."));
-            else if (DiskImages.Contains(ext))
-                found.Add(new(CheckLevel.Warning, $"The attachment {file} is a disk image, a common way to slip malware past checks."));
+            else if (AttachmentKinds.WebPages.Contains(ext))
+                found.Add(new(CheckLevel.Warning, $"The attachment {saved} is a web page. Attached web pages are often fake sign-in forms."));
+            else if (AttachmentKinds.Macros.Contains(ext))
+                found.Add(new(CheckLevel.Warning, $"The attachment {saved} is an Office file with macros (programs inside)."));
+            else if (AttachmentKinds.DiskImages.Contains(ext))
+                found.Add(new(CheckLevel.Warning, $"The attachment {saved} is a disk image, a common way to slip malware past checks."));
         }
 
         return found.DistinctBy(f => f.Text).OrderByDescending(f => f.Level).ToList();
@@ -387,12 +389,4 @@ public sealed class MailCheck
         "anonaddy.com", "anonaddy.me", "addy.io", "33mail.com", "fastmail.com", "googlegroups.com", "groups.io",
     };
 
-    private static readonly HashSet<string> Runs =new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".exe", ".scr", ".bat", ".cmd", ".com", ".pif", ".js", ".jse", ".vbs", ".vbe", ".wsf", ".wsh", ".hta", ".ps1",
-        ".msi", ".msix", ".appx", ".lnk", ".jar", ".cpl", ".reg", ".url", ".application",
-    };
-    private static readonly HashSet<string> WebPages = new(StringComparer.OrdinalIgnoreCase) { ".html", ".htm", ".shtml", ".xhtml", ".svg", ".mht", ".mhtml" };
-    private static readonly HashSet<string> Macros = new(StringComparer.OrdinalIgnoreCase) { ".docm", ".xlsm", ".pptm", ".dotm", ".xltm", ".xlam" };
-    private static readonly HashSet<string> DiskImages = new(StringComparer.OrdinalIgnoreCase) { ".iso", ".img", ".vhd", ".vhdx" };
 }
