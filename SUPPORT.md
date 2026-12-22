@@ -47,7 +47,7 @@ more space.
 Themes apply when Saddlebag starts: use **Restart now** in Settings.
 
 **Updates**
-Saddlebag checks GitHub for a new release when it starts and every 6 hours. When there is one, a notification says
+Saddlebag checks GitHub for a new release when it starts, every hour, and when you switch back to it after a while. When there is one, a notification says
 so and **Update** appears in the bottom corner. Click either to see what's changed, then **Update and restart**. Each
 download is checked against the project's signature first, and after the restart a notification confirms the update.
 

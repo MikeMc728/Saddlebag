@@ -265,7 +265,7 @@ public sealed class SettingsWindow : Window
         body.Children.Add(about);
         if (Updater.Enabled)
         {
-            body.Children.Add(Note($"Updates come from {Updater.ReleasesPage}. Saddlebag checks soon after it starts and every 6 hours, " +
+            body.Children.Add(Note($"Updates come from {Updater.ReleasesPage}. Saddlebag checks soon after it starts, every hour, and when you switch back to it, " +
                                    "and only installs a download that carries the project's signature."));
             var check = new Button { Content = "Check for updates now", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 4, 0, 0) };
             var result = new TextBlock { Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };

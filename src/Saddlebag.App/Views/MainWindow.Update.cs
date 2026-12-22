@@ -9,7 +9,7 @@ namespace Saddlebag.Views;
 /// <summary>"Update to …" in the status bar when GitHub has a newer release.</summary>
 public partial class MainWindow
 {
-    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
     private Saddlebag.Core.Updates.ReleaseInfo? _update;
     private string? _updateNotified;
     private DateTime _lastUpdateCheck = DateTime.MinValue;
@@ -39,7 +39,7 @@ public partial class MainWindow
         // Opened from the tray hours later: look again, so the button doesn't offer a release that's since been replaced.
         Activated += async (_, _) =>
         {
-            if (DateTime.UtcNow - _lastUpdateCheck > TimeSpan.FromHours(1)) await CheckForUpdateAsync();
+            if (DateTime.UtcNow - _lastUpdateCheck > TimeSpan.FromMinutes(15)) await CheckForUpdateAsync();
         };
     }
 
