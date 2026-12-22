@@ -55,28 +55,17 @@ dotnet run --project $cli -c Release --no-build -- release-verify $msi $Matches[
 if ($LASTEXITCODE -ne 0) { throw "This key isn't the one installed copies trust (Updater.ReleaseKey)" }
 Write-Host "Made $msi (+ .sig)" -ForegroundColor Green
 
-if ($Install) {
-    Write-Host "Installing on this PC..."
-    # Close a running copy first (it may be hidden in the tray); --quit waits until it has gone.
-    $installed = Join-Path $env:LOCALAPPDATA 'Programs\Saddlebag\Saddlebag.exe'
-    if (Get-Process Saddlebag -ErrorAction SilentlyContinue) {
-        & (Join-Path $app 'Saddlebag.exe') --quit | Out-Null
-        Start-Sleep -Seconds 1
-        Get-Process Saddlebag -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $installed } | Stop-Process -Force
-    }
-    $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /passive /norestart" -Wait -PassThru
-    if ($p.ExitCode -ne 0) { throw "msiexec exit code $($p.ExitCode)" }
-    Start-Process (Join-Path $env:LOCALAPPDATA 'Programs\Saddlebag\Saddlebag.exe')
-    Write-Host "Saddlebag $version installed and started."
-}
-
 if ($Publish) {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "Install the GitHub CLI (winget install GitHub.cli) and run: gh auth login" }
     $ghRepo = 'MikeMc728/Saddlebag'
     $commit = git -C $repo rev-parse HEAD
     Write-Host "Pushing $commit to $GitHubRemote..."
-    git -C $repo push $GitHubRemote HEAD:main
-    if ($LASTEXITCODE -ne 0) { throw "Push to $GitHubRemote failed" }
+    # git reports progress on stderr, which Windows PowerShell 5.1 turns into a stopping error: judge by the exit code.
+    $ErrorActionPreference = 'Continue'
+    git -C $repo push $GitHubRemote HEAD:main 2>&1 | ForEach-Object { "$_" }
+    $pushed = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($pushed -ne 0) { throw "Push to $GitHubRemote failed" }
     if (-not $Notes) { $Notes = "Saddlebag $version. Download Saddlebag-Setup-$version.msi and run it (no admin needed). Installed copies update themselves." }
     gh release create "v$version" $msi "$msi.sig" --repo $ghRepo --target $commit --title "Saddlebag $version" --notes $Notes
     if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
@@ -115,4 +104,21 @@ if ($Winget) {
     wingetcreate submit --token $token --prtitle "New version: $id version $version" $dir
     if ($LASTEXITCODE -ne 0) { throw "wingetcreate submit failed" }
     Write-Host "Sent $version to winget (a pull request on microsoft/winget-pkgs)." -ForegroundColor Green
+}
+
+# Last: installing restarts Saddlebag, which then fetches the notes of the release it was updated to, so the
+# release must be on GitHub by then (with -Publish).
+if ($Install) {
+    Write-Host "Installing on this PC..."
+    # Close a running copy first (it may be hidden in the tray); --quit waits until it has gone.
+    $installed = Join-Path $env:LOCALAPPDATA 'Programs\Saddlebag\Saddlebag.exe'
+    if (Get-Process Saddlebag -ErrorAction SilentlyContinue) {
+        & (Join-Path $app 'Saddlebag.exe') --quit | Out-Null
+        Start-Sleep -Seconds 1
+        Get-Process Saddlebag -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $installed } | Stop-Process -Force
+    }
+    $p = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /passive /norestart" -Wait -PassThru
+    if ($p.ExitCode -ne 0) { throw "msiexec exit code $($p.ExitCode)" }
+    Start-Process (Join-Path $env:LOCALAPPDATA 'Programs\Saddlebag\Saddlebag.exe')
+    Write-Host "Saddlebag $version installed and started."
 }
