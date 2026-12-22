@@ -155,6 +155,29 @@ public sealed class SettingsWindow : Window
         tplButtons.Children.Add(delete);
         body.Children.Add(tplButtons);
 
+        // ---- default mail app
+        body.Children.Add(Header("Default mail app"));
+        body.Children.Add(Note("Make Saddlebag the program that opens when you click an email address on a website or in another program, " +
+                               "and when you double-click a saved email (.eml). Windows only lets you choose this yourself, in its own Settings: " +
+                               "find Saddlebag there and pick it for MAILTO and .eml."));
+        var defaultState = new TextBlock { Margin = new Thickness(0, 2, 0, 8), TextWrapping = TextWrapping.Wrap };
+        void ShowDefaultState()
+        {
+            var (link, file) = DefaultMailApp.State();
+            defaultState.Text = $"Email links: {(link ? "Saddlebag" : "another program")}.   Saved emails (.eml): {(file ? "Saddlebag" : "another program")}.";
+            defaultState.SetResourceReference(TextBlock.ForegroundProperty, link && file ? "GoodBrush" : "DimTextBrush");
+        }
+        ShowDefaultState();
+        Activated += (_, _) => ShowDefaultState(); // back from Windows Settings
+        body.Children.Add(defaultState);
+        if (DefaultMailApp.Registered)
+        {
+            var choose = new Button { Content = "Choose in Windows Settings…", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 4, 12, 4) };
+            choose.Click += (_, _) => DefaultMailApp.OpenWindowsSettings();
+            body.Children.Add(choose);
+        }
+        else body.Children.Add(Note("This copy isn't installed, so Windows doesn't know about it. Install Saddlebag from its installer to offer it as your mail app."));
+
         // ---- notifications and startup
         body.Children.Add(Header("Notifications and startup"));
         var onlyKnown = Check("…but only from people I know (my contacts, and anyone I've written to)", s.NotifyOnlyContacts,
@@ -291,6 +314,7 @@ public sealed class SettingsWindow : Window
         ("Appearance", ["Appearance", "Layout"]),
         ("Reading", ["Reading"]),
         ("Writing", ["Sending", "Ready-made replies (templates)"]),
+        ("Default mail app", ["Default mail app"]),
         ("Notifications", ["Notifications and startup"]),
         ("Contacts", ["Contacts sync"]),
         ("Backup", ["Backup"]),

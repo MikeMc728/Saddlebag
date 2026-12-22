@@ -21,6 +21,10 @@ from another of your accounts.
 Your organisation only lets its users approve apps it trusts. Ask your IT department to approve Saddlebag, or use
 another mail program for that account.
 
+**Clicking an email address on a website opens another program**
+Windows only lets you choose your mail app yourself. In Saddlebag, open Menu > Settings > Default mail app and click
+**Choose in Windows Settings**, then pick Saddlebag for MAILTO (email links) and .eml (saved emails).
+
 **Pictures in a message don't show**
 Remote images are blocked on purpose, because they're often used to track when you open a mail. Allow them for that
 message, or for everything from that sender.

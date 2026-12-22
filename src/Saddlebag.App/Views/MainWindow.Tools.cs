@@ -130,7 +130,12 @@ public partial class MainWindow
             () => AddressMoveWindow.ShowFor(this), icon: "\uE8AB"));
         menu.Items.Add(Item("Print this message", "Ctrl+P", PrintShown, _shown is not null, icon: "\uE749"));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Settings…", "Theme, layout, reading, writing, notifications, contacts sync, backup", () => SettingsWindow.ShowFor(this), icon: "\uE713"));
+        var settings = Item("Settings…", "Theme, layout, reading, writing, notifications, contacts sync, backup", () => SettingsWindow.ShowFor(this), icon: "\uE713");
+        settings.InputGestureText = "Ctrl+,";
+        menu.Items.Add(settings);
+        var keys = Item("Keyboard shortcuts", "Every key Saddlebag knows", () => ShortcutsWindow.ShowFor(this), icon: "\uE765");
+        keys.InputGestureText = "F1";
+        menu.Items.Add(keys);
         menu.Items.Add(Item("About Saddlebag", "Version, updates, help, and the project on GitHub", () => AboutWindow.ShowFor(this), icon: "\uE946"));
         menu.IsOpen = true;
     }

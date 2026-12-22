@@ -19,6 +19,8 @@ public partial class App : Application
         var args = e.Args.Select(a => a.ToLowerInvariant()).ToHashSet();
 
         StartInTray = args.Contains("--tray");
+        // An email link, a saved email or a taskbar task (see AppRequests).
+        var request = AppRequests.FromArgs(e.Args);
 
         // Started by an update: wait for the old copy to finish closing before taking over.
         var wait = Array.FindIndex(e.Args, a => a.Equals("--wait-pid", StringComparison.OrdinalIgnoreCase));
@@ -52,8 +54,8 @@ public partial class App : Application
         }
         if (!_ownsMutex)
         {
-            // Already running (maybe hidden in the tray): ask it to come forward, then exit.
-            showSignal.Set();
+            // Already running (maybe hidden in the tray): hand it the request, or ask it to come forward; then exit.
+            if (request is null || !AppRequests.Send(key, request)) showSignal.Set();
             Shutdown();
             return;
         }
@@ -99,8 +101,11 @@ public partial class App : Application
         }));
         var main = new MainWindow();
         MainWindow = main;
-        if (StartInTray) main.WindowState = WindowState.Minimized;
+        if (StartInTray && request is null) main.WindowState = WindowState.Minimized;
         main.Show();
+        AppRequests.Listen(key, r => Dispatcher.BeginInvoke(() => main.HandleRequest(r)));
+        if (request is not null) _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(800); main.HandleRequest(request); });
+        SetJumpList();
 
         // Testing aid: SADDLEBAG_SNAPSHOT=<file.png> saves a picture of the main window a few seconds after start
         // (screen-capture tools can't see windows that draw their own title bar).
@@ -114,6 +119,29 @@ public partial class App : Application
             _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(4000); await main.RunToolsTestAsync(toolsTest); });
         if (Environment.GetEnvironmentVariable("SADDLEBAG_CONTACTSTEST") is { Length: > 0 } contactsTest)
             _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(4000); await main.RunContactsTestAsync(contactsTest); });
+    }
+
+    /// <summary>Right-clicking Saddlebag on the taskbar: write a message, or get mail.</summary>
+    private void SetJumpList()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath!;
+            var list = new System.Windows.Shell.JumpList { ShowRecentCategory = false, ShowFrequentCategory = false };
+            list.JumpItems.Add(new System.Windows.Shell.JumpTask
+            {
+                Title = "Write a message", Description = "Start a new email", Arguments = AppRequests.Compose,
+                ApplicationPath = exe, IconResourcePath = exe,
+            });
+            list.JumpItems.Add(new System.Windows.Shell.JumpTask
+            {
+                Title = "Get mail", Description = "Check all accounts now", Arguments = AppRequests.GetMail,
+                ApplicationPath = exe, IconResourcePath = exe,
+            });
+            System.Windows.Shell.JumpList.SetJumpList(this, list);
+            list.Apply();
+        }
+        catch (Exception ex) { Log.Info("Jump list: " + ex.Message); }
     }
 
     public static void Snapshot(Window w, string path)

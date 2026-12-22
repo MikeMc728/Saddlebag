@@ -33,6 +33,29 @@
         <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
         <RemoveFolder Id="RemoveProgramsFolder" Directory="ProgramsFolder" On="uninstall" />
       </Component>
+      <!-- Tells Windows Saddlebag is a mail program (email links and .eml files), so it can be picked in Settings >
+           Default apps. Windows 11 lets only you make it the default; this only offers it. Uninstalling removes it all. -->
+      <Component Id="MailClient" Directory="INSTALLFOLDER" Guid="524e6fc7-96dd-4b59-9e6e-b7d74ed7efff">
+        <RegistryValue Root="HKCU" Key="Software\Saddlebag\Installer" Name="MailClient" Type="integer" Value="1" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\Clients\Mail\Saddlebag" Type="string" Value="Saddlebag" />
+        <RegistryValue Root="HKCU" Key="Software\Clients\Mail\Saddlebag\shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]Saddlebag.exe&quot;" />
+        <RegistryValue Root="HKCU" Key="Software\Clients\Mail\Saddlebag\Capabilities" Name="ApplicationName" Type="string" Value="Saddlebag" />
+        <RegistryValue Root="HKCU" Key="Software\Clients\Mail\Saddlebag\Capabilities" Name="ApplicationDescription" Type="string" Value="A mail client for Windows" />
+        <RegistryValue Root="HKCU" Key="Software\Clients\Mail\Saddlebag\Capabilities" Name="ApplicationIcon" Type="string" Value="[INSTALLFOLDER]Saddlebag.exe,0" />
+        <RegistryValue Root="HKCU" Key="Software\Clients\Mail\Saddlebag\Capabilities\URLAssociations" Name="mailto" Type="string" Value="Saddlebag.mailto" />
+        <RegistryValue Root="HKCU" Key="Software\Clients\Mail\Saddlebag\Capabilities\FileAssociations" Name=".eml" Type="string" Value="Saddlebag.eml" />
+        <RegistryValue Root="HKCU" Key="Software\RegisteredApplications" Name="Saddlebag" Type="string" Value="Software\Clients\Mail\Saddlebag\Capabilities" />
+
+        <RegistryValue Root="HKCU" Key="Software\Classes\Saddlebag.mailto" Type="string" Value="Email link (Saddlebag)" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Saddlebag.mailto" Name="URL Protocol" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Saddlebag.mailto\DefaultIcon" Type="string" Value="[INSTALLFOLDER]Saddlebag.exe,0" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Saddlebag.mailto\shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]Saddlebag.exe&quot; &quot;%1&quot;" />
+
+        <RegistryValue Root="HKCU" Key="Software\Classes\Saddlebag.eml" Type="string" Value="Email message" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Saddlebag.eml\DefaultIcon" Type="string" Value="[INSTALLFOLDER]Saddlebag.exe,0" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Saddlebag.eml\shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]Saddlebag.exe&quot; &quot;%1&quot;" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.eml\OpenWithProgids" Name="Saddlebag.eml" Type="string" Value="" />
+      </Component>
       <Component Id="StartMenu" Directory="ProgramMenuFolder" Guid="e93f28fd-329d-4d44-9964-25d6bfabc4bc">
         <RegistryValue Root="HKCU" Key="Software\Saddlebag\Installer" Name="Shortcut" Type="integer" Value="1" KeyPath="yes" />
         <Shortcut Id="SaddlebagShortcut" Name="Saddlebag" Description="Saddlebag mail"

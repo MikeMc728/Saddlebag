@@ -157,6 +157,8 @@
         <KeyBinding Key="K" Modifiers="Ctrl" Command="{x:Static vm:Commands.FocusSearch}" />
         <KeyBinding Key="F" Modifiers="Ctrl" Command="{x:Static vm:Commands.FocusSearch}" />
         <KeyBinding Key="P" Modifiers="Ctrl" Command="{x:Static vm:Commands.Print}" />
+        <KeyBinding Key="F1" Command="{x:Static vm:Commands.Shortcuts}" />
+        <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{x:Static vm:Commands.Settings}" />
     </Window.InputBindings>
 
     <DockPanel>

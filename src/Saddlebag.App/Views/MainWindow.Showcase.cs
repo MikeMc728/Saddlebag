@@ -52,14 +52,15 @@ public partial class MainWindow
             Application.Current.Shutdown();
             return;
         }
-        // SADDLEBAG_SHOWCASE_ABOUT=1: a picture of the About window instead.
-        if (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_ABOUT") == "1")
+        // SADDLEBAG_SHOWCASE_WINDOW=about|shortcuts (or SADDLEBAG_SHOWCASE_ABOUT=1): a picture of that window instead.
+        var only = Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_WINDOW") ?? (Environment.GetEnvironmentVariable("SADDLEBAG_SHOWCASE_ABOUT") == "1" ? "about" : null);
+        if (only is "about" or "shortcuts")
         {
             try
             {
-                AboutWindow.ShowFor(this);
+                if (only == "about") AboutWindow.ShowFor(this); else ShortcutsWindow.ShowFor(this);
                 await Task.Delay(2000);
-                var w = Application.Current.Windows.OfType<AboutWindow>().First();
+                Window w = only == "about" ? Application.Current.Windows.OfType<AboutWindow>().First() : Application.Current.Windows.OfType<ShortcutsWindow>().First();
                 SaveWindowPicture(w, path);
                 w.Close();
             }

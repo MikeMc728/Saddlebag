@@ -15,6 +15,8 @@ public static class Commands
     public static readonly RoutedUICommand Archive = new("Archive", nameof(Archive), typeof(Commands));
     public static readonly RoutedUICommand Print = new("Print", nameof(Print), typeof(Commands));
     public static readonly RoutedUICommand FocusSearch = new("Search", nameof(FocusSearch), typeof(Commands));
+    public static readonly RoutedUICommand Shortcuts = new("Keyboard shortcuts", nameof(Shortcuts), typeof(Commands));
+    public static readonly RoutedUICommand Settings = new("Settings", nameof(Settings), typeof(Commands));
 }
 
 public static class ComposeCommands

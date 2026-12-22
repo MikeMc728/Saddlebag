@@ -64,6 +64,8 @@ public partial class MainWindow : Window
         CommandBindings.Add(new CommandBinding(Commands.Archive, (_, _) => ArchiveItems(Selected()), HasSelection));
         CommandBindings.Add(new CommandBinding(Commands.Print, (_, _) => PrintShown(), (_, e) => e.CanExecute = _shown is not null));
         CommandBindings.Add(new CommandBinding(Commands.FocusSearch, (_, _) => { SearchBox.Focus(); SearchBox.SelectAll(); }));
+        CommandBindings.Add(new CommandBinding(Commands.Shortcuts, (_, _) => ShortcutsWindow.ShowFor(this)));
+        CommandBindings.Add(new CommandBinding(Commands.Settings, (_, _) => SettingsWindow.ShowFor(this)));
 
         _refreshTimer.Tick += (_, _) => { _refreshTimer.Stop(); RefreshAll(); };
         _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); LoadMessages(); };
@@ -501,7 +503,7 @@ public partial class MainWindow : Window
         LoadMessages();
     }
 
-    private AccountConfig? CurrentAccount()
+    internal AccountConfig? CurrentAccount()
     {
         var id = _shown?.Row.AccountId ?? _currentNode?.AccountId;
         return (id is null ? null : AppServices.Accounts.Get(id)) ?? AppServices.Accounts.All.FirstOrDefault();
@@ -1158,7 +1160,7 @@ public partial class MainWindow : Window
     private static string FormatSize(long bytes) =>
         bytes >= 1048576 ? $"{bytes / 1048576.0:N1} MB" : $"{Math.Max(1, bytes / 1024)} KB";
 
-    private void OpenAttachment(AttachmentInfo a)
+    internal void OpenAttachment(AttachmentInfo a)
     {
         var dir = Path.Combine(AppPaths.TempDir, "open", Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
@@ -1174,7 +1176,7 @@ public partial class MainWindow : Window
         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 
-    private void SaveAttachment(AttachmentInfo a)
+    internal void SaveAttachment(AttachmentInfo a)
     {
         var dlg = new Microsoft.Win32.SaveFileDialog { FileName = a.FileName, InitialDirectory = DownloadsFolder() };
         if (dlg.ShowDialog(this) != true) return;

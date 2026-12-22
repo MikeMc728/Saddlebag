@@ -38,6 +38,9 @@ folder as well to remove everything.
 - **Thunderbird import**: accounts, saved passwords, address books, remembered addresses and filters.
 - **Moving to a new address**: a checklist of everyone who writes to your old address, so you know whom to tell.
 - **Backups**: a daily zip of your accounts (without passwords), settings, rules and contacts, to a folder you choose.
+- **Fits into Windows**: can be your default mail app (email links on websites open a new message in Saddlebag), opens
+  saved emails (.eml) from File Explorer, offers "Write a message" and "Get mail" when you right-click it on the
+  taskbar, and lists its keyboard shortcuts under F1.
 - **Looks**: 12 themes, from Windows 2000 to Windows 11 and Mac-style (see below).
 
 ## Themes
